@@ -46,6 +46,7 @@ app.use(flash());
 // ─── Global Locals ────────────────────────────────────────────────────────────
 app.use((req, res, next) => {
   res.locals.user = req.session.user || null;
+  res.locals.cartCount = 0;
   res.locals.success = req.flash('success');
   res.locals.error = req.flash('error');
   res.locals.info = req.flash('info');

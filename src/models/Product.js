@@ -32,6 +32,8 @@ const productSchema = new mongoose.Schema({
   weight: { type: Number },            // grams
   variants: [variantSchema],
   organicCert: organicCertSchema,
+  origin: { type: String, default: '' },
+  certifications: [{ type: String }],
   isOrganic: { type: Boolean, default: true },
   isFeatured: { type: Boolean, default: false },
   status: {

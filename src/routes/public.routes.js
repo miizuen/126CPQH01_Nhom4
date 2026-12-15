@@ -53,13 +53,17 @@ router.get('/shop', async (req, res) => {
 
     let query = { status: 'ACTIVE' };
 
-    // Text search
-    if (q) query.$text = { $search: q };
+    // Text search (supports partial Vietnamese text reliably)
+    if (q && q.trim()) {
+      const regex = new RegExp(q.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
+      query.$or = [{ name: regex }, { description: regex }, { tags: regex }, { origin: regex }];
+    }
 
     // Category filter
+    let selectedCategory = null;
     if (category) {
-      const cat = await ProductCategory.findOne({ slug: category });
-      if (cat) query.category = cat._id;
+      selectedCategory = await ProductCategory.findOne({ slug: category });
+      if (selectedCategory) query.category = selectedCategory._id;
     }
 
     // Price filter
@@ -72,8 +76,18 @@ router.get('/shop', async (req, res) => {
     // Rating filter
     if (minRating) query.averageRating = { $gte: parseFloat(minRating) };
 
-    // Organic filter
-    if (organic === 'true') query.isOrganic = true;
+    // Organic / Certification filter
+    if (organic === 'true') {
+      query.isOrganic = true;
+    } else if (organic && organic.trim()) {
+      query.$and = query.$and || [];
+      query.$and.push({
+        $or: [
+          { certifications: organic.trim() },
+          { 'organicCert.certName': organic.trim() }
+        ]
+      });
+    }
 
     // Sort
     let sortOpt = { createdAt: -1 };
@@ -92,6 +106,8 @@ router.get('/shop', async (req, res) => {
       layout: 'layouts/main',
       title: q ? `Tìm kiếm: "${q}" – ORGO` : 'Cửa hàng – ORGO',
       products, categories, total,
+      totalProducts: total,
+      selectedCategory,
       totalPages: Math.ceil(total / limit),
       currentPage: parseInt(page),
       query: req.query
@@ -102,8 +118,8 @@ router.get('/shop', async (req, res) => {
   }
 });
 
-// ─── Chi tiết sản phẩm ────────────────────────────────────────────────────────
-router.get('/shop/:slug', async (req, res) => {
+// ─── Chi tiết sản phẩm (Hỗ trợ cả /shop/:slug và /products/:slug) ──────────────
+const renderProductDetail = async (req, res) => {
   try {
     const product = await Product.findOne({ slug: req.params.slug, status: 'ACTIVE' })
       .populate('seller')
@@ -139,7 +155,10 @@ router.get('/shop/:slug', async (req, res) => {
     console.error(err);
     res.redirect('/shop');
   }
-});
+};
+
+router.get('/shop/:slug', renderProductDetail);
+router.get('/products/:slug', renderProductDetail);
 
 // ─── Blog / Bài viết ─────────────────────────────────────────────────────────
 router.get('/blog', async (req, res) => {

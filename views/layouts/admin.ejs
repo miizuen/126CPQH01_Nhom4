@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title><%= typeof title !== 'undefined' ? title + ' | ORGO Admin' : 'Quản Trị Hệ Thống | ORGO' %></title>
+  <link rel="stylesheet" href="/css/style.css">
+  <link rel="icon" type="image/png" href="/images/logo.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@300;400;500;600;700;800&family=Lora:ital,wght@0,500;0,600;0,700;1,400;1,500;1,600&family=Playfair+Display:ital,wght@0,600;0,700;1,500&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --admin-primary: #107070;
+      --admin-dark: #083838;
+      --admin-bg: #f5f3ed;
+      --admin-border: #e5e1d6;
+      --admin-gold: #ED9D26;
+    }
+
+    body {
+      background-color: var(--admin-bg);
+      font-family: 'Plus Jakarta Sans', -apple-system, sans-serif;
+      color: #0f172a;
+      min-height: 100vh;
+      margin: 0;
+    }
+
+    .admin-header {
+      background: linear-gradient(135deg, #083838 0%, #107070 100%);
+      color: #FFFFFF;
+      padding: 14px 32px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      box-shadow: 0 4px 20px rgba(8, 56, 56, 0.22);
+    }
+
+    .admin-brand {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      text-decoration: none;
+      color: #FFFFFF;
+    }
+
+    .admin-brand img {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      border: 2px solid rgba(255, 255, 255, 0.85);
+      background: #fff;
+      object-fit: cover;
+    }
+
+    .admin-brand-text h1 {
+      font-family: 'Playfair Display', serif;
+      font-size: 19px;
+      font-weight: 700;
+      margin: 0;
+      color: #FFFFFF;
+    }
+
+    .admin-brand-text span {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      color: #ACDBDB;
+      font-weight: 600;
+      display: block;
+    }
+
+    .admin-header-actions {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .btn-store-link {
+      background: rgba(255, 255, 255, 0.15);
+      color: #FFFFFF;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 7px 16px;
+      border-radius: 30px;
+      text-decoration: none;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.2s;
+    }
+
+    .btn-store-link:hover {
+      background: rgba(255, 255, 255, 0.28);
+    }
+
+    .admin-profile-badge {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(8, 56, 56, 0.45);
+      padding: 6px 14px;
+      border-radius: 30px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      font-size: 13px;
+      font-weight: 700;
+      color: #FFFFFF;
+      text-decoration: none;
+    }
+
+    .btn-admin-logout {
+      background: transparent;
+      color: #fca5a5;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 6px 14px;
+      border-radius: 30px;
+      border: 1px solid rgba(252, 165, 165, 0.35);
+      text-decoration: none;
+      transition: all 0.2s;
+    }
+
+    .btn-admin-logout:hover {
+      background: rgba(239, 68, 68, 0.22);
+      color: #ffffff;
+      border-color: #ef4444;
+    }
+
+    .admin-layout {
+      display: grid;
+      grid-template-columns: 270px 1fr;
+      min-height: calc(100vh - 73px);
+    }
+
+    .admin-sidebar {
+      background: #FFFFFF;
+      border-right: 1px solid var(--admin-border);
+      padding: 28px 18px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      box-shadow: 2px 0 12px rgba(8, 56, 56, 0.03);
+    }
+
+    .admin-sidebar-title {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      font-weight: 800;
+      color: #94a3b8;
+      margin-bottom: 14px;
+      padding-left: 12px;
+    }
+
+    .admin-nav-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding: 0;
+      margin: 0;
+    }
+
+    .admin-nav-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 16px;
+      border-radius: 12px;
+      font-size: 14px;
+      font-weight: 600;
+      color: #475569;
+      text-decoration: none;
+      transition: all 0.2s;
+    }
+
+    .admin-nav-left {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+    }
+
+    .admin-nav-item:hover {
+      background: #eef8f7;
+      color: var(--admin-primary);
+      transform: translateX(3px);
+    }
+
+    .admin-nav-item.active {
+      background: linear-gradient(135deg, #083838 0%, #107070 100%);
+      color: #FFFFFF;
+      font-weight: 700;
+      box-shadow: 0 4px 12px rgba(8, 56, 56, 0.22);
+    }
+
+    .admin-nav-badge {
+      background: #fef3c7;
+      color: #b45309;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 2px 8px;
+      border-radius: 9999px;
+      border: 1px solid #fde68a;
+    }
+
+    .admin-nav-item.active .admin-nav-badge {
+      background: #ED9D26;
+      color: #ffffff;
+      border-color: #ED9D26;
+    }
+
+    .admin-content {
+      padding: 34px 38px;
+      max-width: 1360px;
+      margin: 0 auto;
+      width: 100%;
+      min-width: 0;
+    }
+
+    .admin-flash {
+      border-radius: 14px;
+      padding: 14px 20px;
+      margin-bottom: 22px;
+      font-size: 14px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .admin-flash.success {
+      background: #ecfdf5;
+      border: 1.5px solid #a7f3d0;
+      color: #065f46;
+    }
+    .admin-flash.error {
+      background: #fef2f2;
+      border: 1.5px solid #fecaca;
+      color: #991b1b;
+    }
+
+    @media (max-width: 992px) {
+      .admin-layout {
+        grid-template-columns: 1fr;
+      }
+      .admin-sidebar {
+        border-right: none;
+        border-bottom: 1px solid var(--admin-border);
+      }
+      .admin-content {
+        padding: 22px 16px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <header class="admin-header">
+    <a href="/admin" class="admin-brand">
+      <img src="/images/logo.png" alt="ORGO Admin">
+      <div class="admin-brand-text">
+        <h1>ORGO ADMIN</h1>
+        <span>HỆ THỐNG QUẢN TRỊ SÀN</span>
+      </div>
+    </a>
+
+    <div class="admin-header-actions">
+      <a href="/" class="btn-store-link">
+        <span>Xem Sàn Mua Sắm</span>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
+          <polyline points="15 3 21 3 21 9"></polyline>
+          <line x1="10" y1="14" x2="21" y2="3"></line>
+        </svg>
+      </a>
+
+      <a href="/user/profile" class="admin-profile-badge" title="Thông tin tài khoản">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#ACDBDB" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
+        <span><%= locals.user && user.fullName ? user.fullName : 'Quản Trị Viên' %></span>
+      </a>
+
+      <a href="/auth/logout" class="btn-admin-logout">Đăng xuất</a>
+    </div>
+  </header>
+
+  <div class="admin-layout">
+    <aside class="admin-sidebar">
+      <div>
+        <div class="admin-sidebar-title">QUẢN TRỊ TRUNG TÂM</div>
+        <ul class="admin-nav-list">
+          <li>
+            <a href="/admin" class="admin-nav-item <%= typeof adminPath !== 'undefined' && adminPath === '/' ? 'active' : '' %>">
+              <span class="admin-nav-left">
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg>
+                <span>Tổng quan hệ thống</span>
+              </span>
+            </a>
+          </li>
+          <li>
+            <a href="/admin/payouts" class="admin-nav-item <%= typeof adminPath !== 'undefined' && adminPath.startsWith('/payouts') ? 'active' : '' %>">
+              <span class="admin-nav-left">
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="4" width="22" height="16" rx="2" ry="2"></rect><line x1="1" y1="10" x2="23" y2="10"></line></svg>
+                <span>Duyệt rút tiền Seller</span>
+              </span>
+              <% if (typeof adminBadges !== 'undefined' && adminBadges.pendingPayouts > 0) { %>
+                <span class="admin-nav-badge"><%= adminBadges.pendingPayouts %></span>
+              <% } %>
+            </a>
+          </li>
+          <li>
+            <a href="/admin/products" class="admin-nav-item <%= typeof adminPath !== 'undefined' && adminPath.startsWith('/products') ? 'active' : '' %>">
+              <span class="admin-nav-left">
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"></path></svg>
+                <span>Kiểm duyệt nông sản</span>
+              </span>
+              <% if (typeof adminBadges !== 'undefined' && adminBadges.pendingProducts > 0) { %>
+                <span class="admin-nav-badge"><%= adminBadges.pendingProducts %></span>
+              <% } %>
+            </a>
+          </li>
+          <li>
+            <a href="/admin/orders" class="admin-nav-item <%= typeof adminPath !== 'undefined' && adminPath.startsWith('/orders') ? 'active' : '' %>">
+              <span class="admin-nav-left">
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"></path><path d="m3.3 7 8.7 5 8.7-5"></path><path d="M12 22V12"></path></svg>
+                <span>Đơn hàng toàn sàn</span>
+              </span>
+            </a>
+          </li>
+          <li>
+            <a href="/admin/users" class="admin-nav-item <%= typeof adminPath !== 'undefined' && adminPath.startsWith('/users') ? 'active' : '' %>">
+              <span class="admin-nav-left">
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+                <span>Người dùng & Phân quyền</span>
+              </span>
+              <% if (typeof adminBadges !== 'undefined' && adminBadges.pendingUpgrades > 0) { %>
+                <span class="admin-nav-badge"><%= adminBadges.pendingUpgrades %></span>
+              <% } %>
+            </a>
+          </li>
+          <li style="margin-top: 8px; padding-top: 8px; border-top: 1px dashed #e2e8f0;">
+            <a href="/expert" class="admin-nav-item">
+              <span class="admin-nav-left">
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg>
+                <span>Bài viết Cẩm nang</span>
+              </span>
+            </a>
+          </li>
+        </ul>
+      </div>
+
+      <div style="background: linear-gradient(145deg, #eef8f7 0%, #dcf2f0 100%); border: 1px solid #bae2de; border-radius: 14px; padding: 16px; margin-top: 24px;">
+        <div style="font-size: 12.5px; font-weight: 800; color: #083838; margin-bottom: 4px;">Phí sàn ORGO: 10%</div>
+        <div style="font-size: 11.5px; color: #0f766e; line-height: 1.45;">
+          90% doanh thu đơn giao thành công được chuyển vào ví nông trại để Admin duyệt rút tiền.
+        </div>
+      </div>
+    </aside>
+
+    <main class="admin-content">
+      <% if (locals.success && success.length) { %>
+        <div class="admin-flash success">
+          <span>✓</span>
+          <span><%= success %></span>
+        </div>
+      <% } %>
+      <% if (locals.error && error.length) { %>
+        <div class="admin-flash error">
+          <span>!</span>
+          <span><%= error %></span>
+        </div>
+      <% } %>
+
+      <%- body %>
+    </main>
+  </div>
+
+</body>
+</html>

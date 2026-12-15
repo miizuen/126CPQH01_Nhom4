@@ -18,12 +18,27 @@
 
           <div style="margin-bottom: 16px;">
             <label style="display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px;">Số điện thoại</label>
-            <input type="tel" name="phone" class="form-control" placeholder="0901234567" required>
+            <input type="tel" name="phone" class="form-control" value="<%= locals.user && locals.user.phone ? locals.user.phone : '' %>" placeholder="0901234567" required>
           </div>
 
           <div style="margin-bottom: 16px;">
             <label style="display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px;">Địa chỉ chi tiết (Số nhà, tên đường, phường/xã, quận/huyện)</label>
-            <input type="text" name="address" class="form-control" placeholder="Số 123 Đường Nguyễn Văn Linh, Đà Nẵng" required>
+            <input type="text" id="addressInput" name="address" class="form-control" value="<%= locals.user && locals.user.address ? locals.user.address : '' %>" placeholder="Ví dụ: 123 Nguyễn Văn Linh, Hải Châu, Đà Nẵng" required>
+            <input type="hidden" id="distanceKmInput" name="distanceKm" value="<%= typeof distanceKm !== 'undefined' ? distanceKm : 3 %>">
+            <div id="distanceStatusBox" style="font-size: 12.5px; color: #166534; background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 8px; padding: 8px 12px; margin-top: 8px; display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;">
+              <span id="distanceStatusText">Khoảng cách từ cửa hàng (111 Nguyễn Hữu Thọ, Đà Nẵng): <strong>~<%= typeof distanceKm !== 'undefined' ? distanceKm : 3 %> km</strong></span>
+              <span style="color: #64748b; font-size: 12px;">
+                <% if (typeof comboTier !== 'undefined' && comboTier === 'basic') { %>
+                  Gói Cơ Bản (249k): Freeship 3km đầu (vượt 3km: 5.000đ/km)
+                <% } else if (typeof comboTier !== 'undefined' && comboTier === 'family') { %>
+                  Gói Gia Đình (399k): Freeship 5km đầu (vượt 5km: 5.000đ/km)
+                <% } else if (typeof comboTier !== 'undefined' && comboTier === 'premium') { %>
+                  Gói Cao Cấp (599k): Freeship 10km đầu (vượt 10km: 5.000đ/km)
+                <% } else { %>
+                  Đơn lẻ: Đồng giá 30.000đ
+                <% } %>
+              </span>
+            </div>
           </div>
 
           <div>
@@ -40,7 +55,7 @@
             <label style="display: flex; align-items: center; gap: 12px; padding: 14px; border: 1.5px solid var(--primary); border-radius: var(--radius-sm); background: var(--primary-light); cursor: pointer;">
               <input type="radio" name="paymentMethod" value="COD" checked>
               <div>
-                <strong>💵 Thanh toán khi nhận hàng (COD)</strong>
+                <strong>Thanh toán khi nhận hàng (COD)</strong>
                 <div style="font-size: 12px; color: var(--gray-500);">Thanh toán bằng tiền mặt khi shipper giao tận nhà</div>
               </div>
             </label>
@@ -48,7 +63,7 @@
             <label style="display: flex; align-items: center; gap: 12px; padding: 14px; border: 1.5px solid var(--gray-200); border-radius: var(--radius-sm); cursor: pointer;">
               <input type="radio" name="paymentMethod" value="BANK_TRANSFER">
               <div>
-                <strong>🏦 Chuyển khoản ngân hàng (VietQR)</strong>
+                <strong>Chuyển khoản ngân hàng (VietQR)</strong>
                 <div style="font-size: 12px; color: var(--gray-500);">Quét mã QR chuyển khoản nhanh qua ngân hàng</div>
               </div>
             </label>
@@ -75,21 +90,117 @@
           <strong><%= subtotal.toLocaleString('vi-VN') %>đ</strong>
         </div>
 
-        <div style="display: flex; justify-content: space-between; margin-bottom: 16px; font-size: 14px;">
+        <div style="display: flex; justify-content: space-between; margin-bottom: 12px; font-size: 14px;">
           <span>Phí giao hàng:</span>
-          <strong><%= shippingFee.toLocaleString('vi-VN') %>đ</strong>
+          <strong id="checkoutShippingFee"><%= shippingFee.toLocaleString('vi-VN') %>đ</strong>
         </div>
+
+        <% if (typeof discount !== 'undefined' && discount > 0) { %>
+          <div style="display: flex; justify-content: space-between; margin-bottom: 16px; font-size: 14px; color: #166534;">
+            <span>Giảm giá:</span>
+            <strong>-<%= discount.toLocaleString('vi-VN') %>đ</strong>
+          </div>
+        <% } %>
 
         <div style="border-top: 1.5px dashed var(--gray-200); padding-top: 16px; margin-bottom: 24px; display: flex; justify-content: space-between; align-items: baseline;">
           <span style="font-size: 16px; font-weight: 700; color: var(--dark);">Tổng thanh toán:</span>
-          <span style="font-size: 24px; font-weight: 800; color: var(--primary-dark);"><%= total.toLocaleString('vi-VN') %>đ</span>
+          <span id="checkoutTotalAmount" style="font-size: 24px; font-weight: 800; color: var(--primary-dark);"><%= total.toLocaleString('vi-VN') %>đ</span>
         </div>
 
         <button type="submit" class="btn btn-primary btn-lg" style="width: 100%; border-radius: var(--radius-sm);">
-          Hoàn Tất Đặt Hàng 🌿
+          Hoàn Tất Đặt Hàng
         </button>
       </div>
 
     </div>
   </form>
 </div>
+
+<script>
+  (function() {
+    const addressInput = document.getElementById('addressInput');
+    const distInput = document.getElementById('distanceKmInput');
+    const shipEl = document.getElementById('checkoutShippingFee');
+    const totalEl = document.getElementById('checkoutTotalAmount');
+    const statusText = document.getElementById('distanceStatusText');
+    if (!addressInput || !distInput || !shipEl || !totalEl) return;
+
+    const comboTier = '<%= typeof comboTier !== "undefined" && comboTier ? comboTier : "" %>';
+    const subtotal = <%= subtotal %>;
+    const discount = <%= discount %>;
+
+    // Tọa độ cửa hàng ORGO tại 111 Nguyễn Hữu Thọ, Hải Châu, Đà Nẵng
+    const SHOP_LAT = 16.0472;
+    const SHOP_LNG = 108.2104;
+
+    function haversineKm(lat1, lon1, lat2, lon2) {
+      const R = 6371;
+      const dLat = (lat2 - lat1) * Math.PI / 180;
+      const dLon = (lon2 - lon1) * Math.PI / 180;
+      const a = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+                Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+                Math.sin(dLon / 2) * Math.sin(dLon / 2);
+      const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+      return Math.max(1, Math.round(R * c * 1.25)); // Hệ số đường thực tế ~1.25
+    }
+
+    function estimateLocalKm(raw) {
+      const s = (raw || '').toLowerCase();
+      if (!s.trim()) return 3;
+      if (s.includes('nguyễn hữu thọ')) return 1;
+      if (s.includes('hải châu') || s.includes('nguyễn văn linh') || s.includes('bạch đằng') || s.includes('lê duẩn') || s.includes('hùng vương') || s.includes('trần phú') || s.includes('núi thành')) return 3;
+      if (s.includes('thanh khê') || s.includes('điện biên phủ') || s.includes('hà huy tập') || s.includes('cẩm lệ') || s.includes('cách mạng tháng 8')) return 4;
+      if (s.includes('sơn trà') || s.includes('ngô quyền') || s.includes('phạm văn đồng') || s.includes('võ nguyên giáp')) return 6;
+      if (s.includes('ngũ hành sơn') || s.includes('non nước') || s.includes('lê văn hiến')) return 8;
+      if (s.includes('liên chiểu') || s.includes('hòa khánh') || s.includes('nguyễn lương bằng') || s.includes('tôn đức thắng')) return 10;
+      if (s.includes('hòa vang')) return 14;
+      if (s.includes('hội an') || s.includes('điện bàn') || s.includes('quảng nam')) return 26;
+      if (s.includes('đà nẵng')) return 5;
+      return 12;
+    }
+
+    function applyDistance(km, isExact) {
+      const dist = Math.max(1, Math.round(km));
+      distInput.value = dist;
+
+      let ship = 30000;
+      if (comboTier === 'basic') ship = dist <= 3 ? 0 : (dist - 3) * 5000;
+      else if (comboTier === 'family') ship = dist <= 5 ? 0 : (dist - 5) * 5000;
+      else if (comboTier === 'premium') ship = dist <= 10 ? 0 : (dist - 10) * 5000;
+
+      const finalTotal = subtotal - discount + ship;
+      shipEl.textContent = ship === 0 ? 'Miễn phí (0đ)' : ship.toLocaleString('vi-VN') + 'đ';
+      totalEl.textContent = finalTotal.toLocaleString('vi-VN') + 'đ';
+      if (statusText) {
+        statusText.innerHTML = `Khoảng cách từ cửa hàng (111 Nguyễn Hữu Thọ): <strong>${isExact ? '' : '~'}${dist} km</strong>`;
+      }
+    }
+
+    let debounceTimer = null;
+    addressInput.addEventListener('input', function() {
+      const val = addressInput.value.trim();
+      clearTimeout(debounceTimer);
+      // Cập nhật tức thì theo bảng khu vực
+      applyDistance(estimateLocalKm(val), false);
+
+      if (val.length < 8) return;
+      debounceTimer = setTimeout(async () => {
+        try {
+          const query = val.toLowerCase().includes('đà nẵng') || val.toLowerCase().includes('việt nam')
+            ? val
+            : `${val}, Đà Nẵng, Việt Nam`;
+          const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(query)}`);
+          const data = await res.json();
+          if (Array.isArray(data) && data.length > 0) {
+            const km = haversineKm(SHOP_LAT, SHOP_LNG, parseFloat(data[0].lat), parseFloat(data[0].lon));
+            applyDistance(km, true);
+          }
+        } catch (e) {
+          // Giữ khoảng cách ước tính theo khu vực
+        }
+      }, 650);
+    });
+
+    applyDistance(parseFloat(distInput.value) || 3, false);
+  })();
+</script>

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title><%= typeof title !== 'undefined' ? title + ' | ORGO Organic' : 'ORGO 🌿 Thực Phẩm Hữu Cơ Chuẩn Quốc Tế' %></title>
+  <title><%= typeof title !== 'undefined' ? title + ' | ORGO Organic' : 'ORGO Thực Phẩm Hữu Cơ Chuẩn Quốc Tế' %></title>
   <link rel="stylesheet" href="/css/style.css">
   <link rel="icon" type="image/png" href="/images/logo.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -25,7 +25,7 @@
 
       <!-- Search bar -->
       <form action="/shop" method="GET" class="search-box">
-        <span class="icon">🔍</span>
+        <span class="icon"></span>
         <input type="text" name="q" placeholder="Tìm rau củ, hạt, trái cây..." value="<%= typeof query !== 'undefined' && query.q ? query.q : '' %>">
       </form>
 
@@ -38,33 +38,38 @@
 
       <!-- Action buttons -->
       <div class="nav-actions">
-        <a href="/cart" class="cart-btn" id="headerCartBtn">
-          <span>🛒 Giỏ hàng</span>
-          <span class="cart-badge" id="headerCartBadge" style="display: none; background: var(--secondary); color: #fff; font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: var(--radius-full);">0</span>
+        <% if (!locals.user || user.role !== 'ADMIN') { %>
+        <a href="/cart" class="cart-btn" id="headerCartBtn" style="display: inline-flex; align-items: center; gap: 7px;">
+          <img src="/images/icon2.jpg" alt="Giỏ hàng" style="width: 18px; height: 18px; object-fit: cover; border-radius: 4px;" onerror="this.style.display='none';">
+          <span>Giỏ hàng</span>
+          <span class="cart-badge" id="headerCartBadge" style="<%= (typeof cartCount !== 'undefined' && cartCount > 0) ? 'display: inline-block;' : 'display: none;' %> background: var(--secondary); color: #fff; font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: var(--radius-full);"><%= typeof cartCount !== 'undefined' ? cartCount : 0 %></span>
         </a>
+        <% } %>
 
         <% if (locals.user) { %>
           <div style="display: flex; align-items: center; gap: 8px;">
             <% if (user.role === 'SELLER') { %>
               <a href="/seller/dashboard" class="btn btn-primary btn-sm" style="padding: 6px 12px; font-size: 12.5px;">
-                🏪 Kênh Bán
+                Kênh Bán
               </a>
             <% } else if (user.role === 'ADMIN') { %>
               <a href="/admin" class="btn btn-primary btn-sm" style="padding: 6px 12px; font-size: 12.5px;">
-                ⚙️ Quản Trị
+                Quản Trị
               </a>
             <% } else if (user.role === 'EXPERT') { %>
               <a href="/expert" class="btn btn-primary btn-sm" style="padding: 6px 12px; font-size: 12.5px;">
-                ✍️ Viết Bài
+                Viết Bài
               </a>
             <% } %>
 
-            <a href="/user/orders" class="btn btn-outline btn-sm" style="background: var(--surface-muted); padding: 6px 12px; font-size: 13px;">
-              👤 <%= user.fullName ? user.fullName.split(' ').slice(-1)[0] : 'Tài khoản' %>
+            <% const accountHref = user.role === "ADMIN" ? "/admin" : (user.role === "SELLER" ? "/seller/dashboard" : (user.role === "EXPERT" ? "/expert" : "/user/orders")); %>
+            <a href="<%= accountHref %>" class="btn btn-outline btn-sm" style="background: var(--surface-muted); padding: 6px 12px; font-size: 13px;">
+              <%= user.fullName ? user.fullName.split(' ').slice(-1)[0] : 'Tài khoản' %>
             </a>
 
-            <a href="/auth/logout" title="Đăng xuất" style="display: flex; align-items: center; justify-content: center; width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--gray-200); color: var(--danger); font-size: 14px; transition: var(--transition);" onmouseover="this.style.background='#fdf2f2'" onmouseout="this.style.background='transparent'">
-              🚪
+            <a href="/auth/logout" title="Đăng xuất" style="display: flex; align-items: center; justify-content: center; width: 34px; height: 34px; border-radius: 50%; border: 1px solid #fed7aa; color: #dc2626; font-size: 14px; transition: all 0.2s; overflow: hidden; background: #fff;" onmouseover="this.style.background='#fee2e2'" onmouseout="this.style.background='#fff'">
+              <img src="/images/icon1.jpg" alt="Đăng xuất" style="width: 100%; height: 100%; object-fit: cover;" onerror="this.style.display='none'; this.nextElementSibling.style.display='inline-flex';">
+              <svg style="display: none;" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>
             </a>
           </div>
         <% } else { %>
@@ -79,14 +84,14 @@
   <div class="container">
     <% if (locals.success && success.length) { %>
       <div class="alert alert-success">
-        <span>✅</span>
+        <span></span>
         <span><%= success %></span>
       </div>
     <% } %>
 
     <% if (locals.error && error.length) { %>
       <div class="alert alert-error">
-        <span>⚠️</span>
+        <span></span>
         <span><%= error %></span>
       </div>
     <% } %>
@@ -110,9 +115,6 @@
             </div>
           </div>
           <p>Hệ thống sàn thương mại điện tử chuyên cung cấp thực phẩm hữu cơ 100% đạt chuẩn chứng nhận VietGAP, USDA Organic và EU Organic.</p>
-          <p style="margin-top: 12px; font-size: 12px; color: #94a3b8;">
-            Đồ án TMĐT - Nhóm SNSD: <strong>Võ Đức Phú</strong> & <strong>Bạch Ngọc Mỹ Duyên</strong>
-          </p>
         </div>
 
         <div class="footer-col">
@@ -129,22 +131,22 @@
           <h4>Về Chúng Tôi</h4>
           <ul class="footer-links">
             <li><a href="/blog">Cẩm nang sống xanh</a></li>
-            <li><a href="/auth/register">Đăng ký bán hàng</a></li>
-            <li><a href="/shop">Tiêu chuẩn Organic</a></li>
-            <li><a href="#">Chính sách đổi trả</a></li>
+            <li><a href="/user/upgrade">Đăng ký bán hàng</a></li>
+            <li><a href="/about">Về chúng tôi & Tiêu chuẩn Organic</a></li>
+            <li><a href="/contact">Liên hệ & Hỗ trợ</a></li>
           </ul>
         </div>
 
         <div class="footer-col">
           <h4>Liên Hệ & Hỗ Trợ</h4>
-          <p>📍 Đà Nẵng, Việt Nam</p>
-          <p>📞 Hotline: 1900 8888</p>
-          <p>✉️ Email: voducphu1912005@gmail.com</p>
+          <p>111 Nguyễn Hữu Thọ, Hải Châu, Đà Nẵng</p>
+          <p>Hotline: 1900 8888</p>
+          <p>Email: orgorganic@gmail.com</p>
         </div>
       </div>
 
       <div class="footer-bottom">
-        <p>© 2026 ORGO Organic System. Xây dựng với Node.js, Express & MongoDB.</p>
+        <p>© 2026 ORGO Organic. Hệ thống phân phối thực phẩm hữu cơ chuẩn sạch Việt Nam.</p>
       </div>
     </div>
   </footer>
@@ -155,10 +157,12 @@
   <script>
     // Hàm thêm sản phẩm vào giỏ hàng bằng AJAX (Web Động, không reload trang)
     async function quickAddToCart(productId, btnElement, productName) {
-      if (!btnElement) return;
-      const originalHtml = btnElement.innerHTML;
-      btnElement.classList.add('loading');
-      btnElement.innerHTML = '<span>⏳ Đang thêm...</span>';
+      const originalHtml = btnElement ? btnElement.innerHTML : '';
+      const isCompact = btnElement && originalHtml.trim() === '+';
+      if (btnElement) {
+        btnElement.classList.add('loading');
+        btnElement.innerHTML = isCompact ? '' : '<span>Đang thêm...</span>';
+      }
       
       try {
         const res = await fetch('/cart/add', {
@@ -171,16 +175,18 @@
         });
         
         if (res.redirected && res.url.includes('/auth/login')) {
-          showToast('⚠️ Vui lòng đăng nhập để thêm vào giỏ hàng!', 'warning');
+          showToast('Vui lòng đăng nhập để thêm vào giỏ hàng!', 'warning');
           setTimeout(() => { window.location.href = '/auth/login'; }, 1000);
           return;
         }
         
         const data = await res.json();
         if (data.success) {
-          btnElement.classList.remove('loading');
-          btnElement.classList.add('added');
-          btnElement.innerHTML = '<span>✓ Đã thêm!</span>';
+          if (btnElement) {
+            btnElement.classList.remove('loading');
+            btnElement.classList.add('added');
+            btnElement.innerHTML = isCompact ? '✓' : '<span>✓ Đã thêm!</span>';
+          }
           
           // Cập nhật số lượng trên badge giỏ hàng Realtime
           const cartBadge = document.getElementById('headerCartBadge');
@@ -189,21 +195,27 @@
             cartBadge.style.display = 'inline-block';
           }
           
-          showToast(`🌿 Đã thêm "${productName || 'Sản phẩm'}" vào giỏ hàng!`, 'success');
+          showToast(`Đã thêm "${productName || 'Sản phẩm'}" vào giỏ hàng!`, 'success');
           
-          setTimeout(() => {
-            btnElement.classList.remove('added');
-            btnElement.innerHTML = originalHtml;
-          }, 1800);
+          if (btnElement) {
+            setTimeout(() => {
+              btnElement.classList.remove('added');
+              btnElement.innerHTML = originalHtml;
+            }, 1800);
+          }
         } else {
           showToast(data.message || 'Không thể thêm sản phẩm', 'error');
+          if (btnElement) {
+            btnElement.classList.remove('loading');
+            btnElement.innerHTML = originalHtml;
+          }
+        }
+      } catch (err) {
+        showToast('Vui lòng đăng nhập tài khoản để mua hàng!', 'warning');
+        if (btnElement) {
           btnElement.classList.remove('loading');
           btnElement.innerHTML = originalHtml;
         }
-      } catch (err) {
-        showToast('⚠️ Vui lòng đăng nhập tài khoản để mua hàng!', 'warning');
-        btnElement.classList.remove('loading');
-        btnElement.innerHTML = originalHtml;
       }
     }
 
@@ -232,7 +244,7 @@
         pointer-events: auto;
       `;
       
-      toast.innerHTML = `<span>${type === 'success' ? '✅' : (type === 'warning' ? '⚠️' : '❌')}</span> <span>${message}</span>`;
+      toast.innerHTML = `<span>${type === 'success' ? '' : (type === 'warning' ? '' : '')}</span> <span>${message}</span>`;
       container.appendChild(toast);
       
       setTimeout(() => {

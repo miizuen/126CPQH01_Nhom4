@@ -21,6 +21,7 @@ const userSchema = new mongoose.Schema({
   },
   avatar: { type: String, default: null },
   phone: { type: String, default: null },
+  address: { type: String, default: null },
   // Upgrade requests
   upgradeRequest: {
     type: { type: String, enum: ['SELLER', 'EXPERT', null], default: null },
@@ -28,6 +29,15 @@ const userSchema = new mongoose.Schema({
     submittedAt: Date,
     reviewedAt: Date,
     adminNote: String
+  },
+  upgradeData: {
+    shopName: String,
+    shopDescription: String,
+    address: String,
+    title: String,
+    specialization: String,
+    bio: String,
+    credentials: String
   }
 }, { timestamps: true });
 

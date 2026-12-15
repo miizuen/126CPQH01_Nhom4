@@ -57,7 +57,7 @@
   }
   .profile-input-wrapper input {
     width: 100%;
-    padding: 13px 18px 13px 44px;
+    padding: 13px 18px;
     border: 1.5px solid #cbd5e1;
     border-radius: 14px;
     font-size: 15px;
@@ -106,7 +106,7 @@
             </span>
           </div>
           <p style="margin: 0; color: #cbd5e1; font-size: 14.5px; display: flex; align-items: center; gap: 8px;">
-            <span>✉️ <%= pageUser.email %></span>
+            <span><%= pageUser.email %></span>
             <span>•</span>
             <span style="color: #86efac; font-weight: 600;">Hội viên tiêu dùng xanh ORGO</span>
           </p>
@@ -117,7 +117,7 @@
       <div style="display: flex; gap: 16px; background: rgba(255, 255, 255, 0.1); backdrop-filter: blur(8px); padding: 14px 22px; border-radius: 20px; border: 1px solid rgba(255, 255, 255, 0.18);">
         <div style="text-align: center; border-right: 1px solid rgba(255,255,255,0.2); padding-right: 18px;">
           <div style="font-size: 11px; text-transform: uppercase; letter-spacing: 0.8px; color: #cbd5e1; font-weight: 700;">Hạng Hội Viên</div>
-          <div style="font-size: 16px; font-weight: 800; color: #fef08a; margin-top: 3px;">🌿 Nông Trại Xanh</div>
+          <div style="font-size: 16px; font-weight: 800; color: #fef08a; margin-top: 3px;">Nông Trại Xanh</div>
         </div>
         <div style="text-align: center;">
           <div style="font-size: 11px; text-transform: uppercase; letter-spacing: 0.8px; color: #cbd5e1; font-weight: 700;">Điểm Eco Tích Lũy</div>
@@ -150,7 +150,6 @@
         <div class="profile-input-group">
           <label for="fullName">Họ và tên người nhận <span style="color: #dc2626;">*</span></label>
           <div class="profile-input-wrapper">
-            <span class="profile-input-icon">👤</span>
             <input type="text" id="fullName" name="fullName" value="<%= pageUser.fullName %>" required placeholder="Họ và tên của bạn">
           </div>
         </div>
@@ -158,7 +157,6 @@
         <div class="profile-input-group">
           <label for="phone">Số điện thoại giao hàng <span style="color: #dc2626;">*</span></label>
           <div class="profile-input-wrapper">
-            <span class="profile-input-icon">📞</span>
             <input type="tel" id="phone" name="phone" value="<%= pageUser.phone || '' %>" placeholder="09xx xxx xxx">
           </div>
         </div>
@@ -166,7 +164,6 @@
         <div class="profile-input-group">
           <label for="email">Địa chỉ Email đăng nhập</label>
           <div class="profile-input-wrapper">
-            <span class="profile-input-icon">✉️</span>
             <input type="email" id="email" value="<%= pageUser.email %>" disabled style="background: #f8fafc; color: #64748b; cursor: not-allowed;">
           </div>
         </div>
@@ -174,7 +171,6 @@
         <div class="profile-input-group">
           <label for="address">Địa chỉ nhà (Số nhà, Phường/Xã, Quận/Huyện)</label>
           <div class="profile-input-wrapper">
-            <span class="profile-input-icon">📍</span>
             <input type="text" id="address" name="address" value="<%= pageUser.address || '' %>" placeholder="Số nhà, ngõ/đường, khu vực...">
           </div>
         </div>
@@ -183,7 +179,7 @@
 
       <div style="display: flex; justify-content: flex-end;">
         <button type="submit" style="background: var(--pro-sage); color: #fff; font-weight: 700; font-size: 14.5px; padding: 13px 30px; border-radius: 30px; border: none; cursor: pointer; box-shadow: 0 6px 18px rgba(45, 106, 79, 0.28); transition: all 0.2s;" onmouseover="this.style.background='#22543d'; this.style.transform='translateY(-2px)'" onmouseout="this.style.background='var(--pro-sage)'; this.style.transform=''">
-          💾 Cập Nhật Hồ Sơ
+          Cập Nhật Hồ Sơ
         </button>
       </div>
     </form>
@@ -200,7 +196,7 @@
           Bảo vệ tài khoản và lịch sử giao dịch nông sản của gia đình bạn
         </p>
       </div>
-      <span style="font-size: 18px;">🔒</span>
+      <span style="font-size: 18px;"></span>
     </div>
 
     <form action="/user/change-password" method="POST">
@@ -225,7 +221,7 @@
 
       <div style="display: flex; justify-content: flex-end;">
         <button type="submit" style="background: #ffffff; color: var(--pro-forest); font-weight: 700; font-size: 14px; padding: 12px 26px; border-radius: 30px; border: 1.5px solid #cbd5e1; cursor: pointer; transition: all 0.2s;" onmouseover="this.style.borderColor='var(--pro-sage)'; this.style.color='var(--pro-sage)'" onmouseout="this.style.borderColor='#cbd5e1'; this.style.color='var(--pro-forest)'">
-          🛡️ Đổi Mật Khẩu
+          Đổi Mật Khẩu
         </button>
       </div>
     </form>

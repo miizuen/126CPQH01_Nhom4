@@ -12,7 +12,7 @@
     </p>
   </div>
   <a href="/seller/products/new" style="background: linear-gradient(135deg, #107070 0%, #0d5454 100%); color: #fff; font-weight: 700; font-size: 14.5px; padding: 13px 26px; border-radius: 30px; text-decoration: none; display: inline-flex; align-items: center; gap: 8px; box-shadow: 0 6px 20px rgba(16, 112, 112, 0.28); transition: transform 0.2s;" onmouseover="this.style.transform='translateY(-2px)'" onmouseout="this.style.transform=''">
-    <span>🌿 + Thêm Nông Sản Mới</span>
+    <span>+ Thêm Nông Sản Mới</span>
   </a>
 </div>
 
@@ -62,7 +62,7 @@
               </td>
               <td style="padding: 16px;">
                 <span style="display: inline-flex; align-items: center; gap: 5px; background: #e6f6f3; color: #107070; font-size: 12px; font-weight: 700; padding: 4px 12px; border-radius: 20px; border: 1px solid #bce4dc;">
-                  🌱 <%= (p.certifications && p.certifications.length) ? p.certifications.join(', ') : 'VietGAP Hữu Cơ' %>
+                  <%= (p.certifications && p.certifications.length) ? p.certifications.join(', ') : 'VietGAP Hữu Cơ' %>
                 </span>
               </td>
               <td style="padding: 16px;">
@@ -70,9 +70,20 @@
                   <span style="display: inline-flex; align-items: center; gap: 6px; background: #dcfce7; color: #166534; font-size: 12px; font-weight: 700; padding: 5px 12px; border-radius: 20px; border: 1px solid #bbf7d0;">
                     ● Đang mở bán
                   </span>
-                <% } else { %>
+                <% } else if (p.status === 'PENDING_REVIEW') { %>
                   <span style="display: inline-flex; align-items: center; gap: 6px; background: #fef3c7; color: #92400e; font-size: 12px; font-weight: 700; padding: 5px 12px; border-radius: 20px; border: 1px solid #fde68a;">
-                    Tạm dừng
+                    Chờ Admin duyệt
+                  </span>
+                <% } else if (p.status === 'REJECTED') { %>
+                  <span style="display: inline-flex; align-items: center; gap: 6px; background: #fee2e2; color: #991b1b; font-size: 12px; font-weight: 700; padding: 5px 12px; border-radius: 20px; border: 1px solid #fecaca;">
+                    Bị từ chối
+                  </span>
+                  <% if (p.adminNote) { %>
+                    <div style="font-size: 11px; color: #991b1b; margin-top: 4px;"><%= p.adminNote %></div>
+                  <% } %>
+                <% } else { %>
+                  <span style="display: inline-flex; align-items: center; gap: 6px; background: #f1f5f9; color: #475569; font-size: 12px; font-weight: 700; padding: 5px 12px; border-radius: 20px; border: 1px solid #cbd5e1;">
+                    Đã gỡ / Tạm dừng
                   </span>
                 <% } %>
               </td>
@@ -95,7 +106,7 @@
     </div>
   <% } else { %>
     <div style="text-align: center; padding: 60px 20px; background: #fafaf9; border-radius: 16px; border: 1px dashed #d6d3d1;">
-      <div style="font-size: 48px; margin-bottom: 12px;">🌱</div>
+      <div style="font-size: 48px; margin-bottom: 12px;"></div>
       <div style="font-size: 17px; font-weight: 700; color: #1e293b; margin-bottom: 6px;">Kho hàng nông sản đang trống</div>
       <p style="font-size: 14px; color: #64748b; max-width: 440px; margin: 0 auto 20px auto;">
         Hãy đăng tải các loại rau hữu cơ, củ quả, hoa quả sạch từ trang trại của bạn để tiếp cận khách hàng trên ORGO.

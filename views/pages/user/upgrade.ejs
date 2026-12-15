@@ -1,0 +1,93 @@
+<div style="margin-bottom: 24px;">
+  <h2 style="font-family: 'Lora', Georgia, serif; font-size: 24px; font-weight: 700; color: #16301f; margin: 0 0 6px 0;">
+    Nâng Cấp Tài Khoản Đối Tác ORGO
+  </h2>
+  <p style="font-size: 14px; color: #64748b; margin: 0;">
+    Đăng ký trở thành Nhà vườn cung cấp nông sản sạch (Seller) hoặc Chuyên gia dinh dưỡng (Expert)
+  </p>
+</div>
+
+<% if (typeof pageUser !== 'undefined' && pageUser.upgradeRequest && pageUser.upgradeRequest.status === 'PENDING') { %>
+  <div style="background: #fffbeb; border: 1.5px solid #fde68a; border-radius: 16px; padding: 20px; margin-bottom: 24px;">
+    <strong style="color: #92400e; font-size: 15px;">Yêu cầu nâng cấp lên <%= pageUser.upgradeRequest.type %> đang chờ Admin duyệt</strong>
+    <p style="color: #78350f; font-size: 13.5px; margin: 6px 0 0 0;">
+      Quản trị viên ORGO sẽ xem xét hồ sơ của bạn trong thời gian sớm nhất.
+    </p>
+  </div>
+<% } else if (typeof pageUser !== 'undefined' && pageUser.upgradeRequest && pageUser.upgradeRequest.status === 'REJECTED') { %>
+  <div style="background: #fef2f2; border: 1.5px solid #fecaca; border-radius: 16px; padding: 16px 20px; margin-bottom: 24px;">
+    <strong style="color: #991b1b; font-size: 14px;">Yêu cầu trước đó chưa được duyệt</strong>
+    <% if (pageUser.upgradeRequest.adminNote) { %>
+      <p style="color: #7f1d1d; font-size: 13px; margin: 4px 0 0 0;">Lý do: <%= pageUser.upgradeRequest.adminNote %></p>
+    <% } %>
+  </div>
+<% } %>
+
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 22px;">
+  <!-- Form đăng ký Seller -->
+  <div style="background: #faf9f5; border: 1px solid #e9e4db; border-radius: 18px; padding: 24px;">
+    <h3 style="font-size: 18px; font-weight: 700; color: #16301f; margin: 0 0 8px 0;">Đăng Ký Mở Gian Hàng Nông Trại (Seller)</h3>
+    <p style="font-size: 13px; color: #64748b; margin-bottom: 16px;">Dành cho hợp tác xã, trang trại hữu cơ VietGAP, USDA, GlobalGAP.</p>
+    <form id="sellerUpgradeForm">
+      <div style="margin-bottom: 12px;">
+        <label style="display: block; font-size: 13px; font-weight: 700; margin-bottom: 4px;">Tên nông trại / gian hàng *</label>
+        <input type="text" name="shopName" required placeholder="VD: Nông Trại Xanh Đà Lạt" style="width: 100%; padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 10px;">
+      </div>
+      <div style="margin-bottom: 12px;">
+        <label style="display: block; font-size: 13px; font-weight: 700; margin-bottom: 4px;">Địa chỉ trang trại *</label>
+        <input type="text" name="address" required placeholder="Tỉnh/Thành phố, Khu vực..." style="width: 100%; padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 10px;">
+      </div>
+      <div style="margin-bottom: 16px;">
+        <label style="display: block; font-size: 13px; font-weight: 700; margin-bottom: 4px;">Giới thiệu nguồn nông sản</label>
+        <textarea name="shopDescription" rows="3" placeholder="Chứng nhận canh tác, loại nông sản chủ lực..." style="width: 100%; padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 10px; font-family: inherit;"></textarea>
+      </div>
+      <button type="submit" class="btn btn-forest" style="width: 100%; padding: 11px; border-radius: 30px; font-weight: 700;">Gửi Hồ Sơ Nhà Vườn</button>
+    </form>
+  </div>
+
+  <!-- Form đăng ký Expert -->
+  <div style="background: #faf9f5; border: 1px solid #e9e4db; border-radius: 18px; padding: 24px;">
+    <h3 style="font-size: 18px; font-weight: 700; color: #16301f; margin: 0 0 8px 0;">Đăng Ký Chuyên Gia Dinh Dưỡng (Expert)</h3>
+    <p style="font-size: 13px; color: #64748b; margin-bottom: 16px;">Chia sẻ kiến thức sống xanh, thực đơn Eat Clean và tư vấn cộng đồng.</p>
+    <form id="expertUpgradeForm">
+      <div style="margin-bottom: 12px;">
+        <label style="display: block; font-size: 13px; font-weight: 700; margin-bottom: 4px;">Chức danh / Học vị *</label>
+        <input type="text" name="title" required placeholder="VD: ThS. Dinh Dưỡng / Kỹ sư Nông nghiệp" style="width: 100%; padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 10px;">
+      </div>
+      <div style="margin-bottom: 12px;">
+        <label style="display: block; font-size: 13px; font-weight: 700; margin-bottom: 4px;">Chuyên môn *</label>
+        <input type="text" name="specialization" required placeholder="VD: Canh tác sinh thái & An toàn thực phẩm" style="width: 100%; padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 10px;">
+      </div>
+      <div style="margin-bottom: 16px;">
+        <label style="display: block; font-size: 13px; font-weight: 700; margin-bottom: 4px;">Chứng chỉ & Kinh nghiệm</label>
+        <textarea name="bio" rows="3" placeholder="Giới thiệu quá trình công tác, bằng cấp..." style="width: 100%; padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 10px; font-family: inherit;"></textarea>
+      </div>
+      <button type="submit" style="width: 100%; padding: 11px; border-radius: 30px; font-weight: 700; background: #107070; color: #fff; border: none; cursor: pointer;">Gửi Hồ Sơ Chuyên Gia</button>
+    </form>
+  </div>
+</div>
+
+<script>
+  async function submitUpgrade(formId, url) {
+    const form = document.getElementById(formId);
+    if (!form) return;
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const data = Object.fromEntries(new FormData(form).entries());
+      try {
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(data)
+        });
+        const json = await res.json();
+        alert(json.message || 'Đã gửi yêu cầu');
+        if (json.success) location.reload();
+      } catch {
+        alert('Không thể gửi yêu cầu lúc này');
+      }
+    });
+  }
+  submitUpgrade('sellerUpgradeForm', '/user/upgrade/seller');
+  submitUpgrade('expertUpgradeForm', '/user/upgrade/expert');
+</script>
