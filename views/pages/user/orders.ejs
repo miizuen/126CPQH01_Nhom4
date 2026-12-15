@@ -3,7 +3,7 @@
 <div style="margin-bottom: 24px;">
   <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-bottom: 6px;">
     <h2 style="font-family: 'Lora', Georgia, serif; font-size: 24px; font-weight: 700; color: #16301f; margin: 0; display: flex; align-items: center; gap: 10px;">
-      <span>📦</span> Quản Lý Đơn Hàng
+      <span></span> Quản Lý Đơn Hàng
     </h2>
     <% if (typeof total !== 'undefined') { %>
       <span style="font-size: 13px; color: #166534; background: #eaf6ee; border: 1px solid #bbf7d0; padding: 4px 12px; border-radius: 9999px; font-weight: 600;">
@@ -22,11 +22,11 @@
     const currentStatus = typeof activeStatus !== 'undefined' ? activeStatus : 'ALL';
     const tabs = [
       { key: 'ALL', label: 'Tất cả' },
-      { key: 'PENDING', label: '⏳ Chờ xử lý' },
-      { key: 'CONFIRMED', label: '✅ Đã xác nhận' },
-      { key: 'SHIPPING', label: '🚚 Đang giao' },
-      { key: 'DELIVERED', label: '🎉 Đã nhận hàng' },
-      { key: 'CANCELLED', label: '❌ Đã hủy' }
+      { key: 'PENDING', label: 'Chờ xử lý' },
+      { key: 'CONFIRMED', label: 'Đã xác nhận' },
+      { key: 'SHIPPING', label: 'Đang giao' },
+      { key: 'DELIVERED', label: 'Đã nhận hàng' },
+      { key: 'CANCELLED', label: 'Đã hủy' }
     ];
   %>
   <% tabs.forEach(t => { %>
@@ -41,11 +41,11 @@
     <% orders.forEach(o => { %>
       <% 
         const statusMap = {
-          'PENDING': { label: '⏳ Chờ xử lý', bg: '#fef3c7', color: '#92400e', border: '#fde68a' },
-          'CONFIRMED': { label: '✅ Đã xác nhận', bg: '#e0f2fe', color: '#0369a1', border: '#bae6fd' },
-          'SHIPPING': { label: '🚚 Đang giao hàng', bg: '#f3e8ff', color: '#6b21a8', border: '#e9d5ff' },
-          'DELIVERED': { label: '🎉 Đã giao thành công', bg: '#dcfce7', color: '#166534', border: '#bbf7d0' },
-          'CANCELLED': { label: '❌ Đã hủy', bg: '#fee2e2', color: '#991b1b', border: '#fecaca' }
+          'PENDING': { label: 'Chờ xử lý', bg: '#fef3c7', color: '#92400e', border: '#fde68a' },
+          'CONFIRMED': { label: 'Đã xác nhận', bg: '#e0f2fe', color: '#0369a1', border: '#bae6fd' },
+          'SHIPPING': { label: 'Đang giao hàng', bg: '#f3e8ff', color: '#6b21a8', border: '#e9d5ff' },
+          'DELIVERED': { label: 'Đã giao thành công', bg: '#dcfce7', color: '#166534', border: '#bbf7d0' },
+          'CANCELLED': { label: 'Đã hủy', bg: '#fee2e2', color: '#991b1b', border: '#fecaca' }
         };
         const st = statusMap[o.status] || { label: o.status, bg: '#f1f5f9', color: '#475569', border: '#cbd5e1' };
       %>
@@ -55,7 +55,7 @@
             <span style="font-size: 11.5px; font-weight: 700; color: #64748b; text-transform: uppercase; letter-spacing: 0.5px;">Mã đơn</span>
             <strong style="color: #16301f; font-size: 15px; margin-left: 6px;">#<%= (o.orderCode || o._id.toString().slice(-8)).toUpperCase() %></strong>
             <span style="font-size: 12.5px; color: #94a3b8; margin-left: 12px;">
-              📅 <%= new Date(o.createdAt).toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) %>
+              <%= new Date(o.createdAt).toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) %>
             </span>
           </div>
 
@@ -66,9 +66,7 @@
 
         <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px;">
           <div style="display: flex; align-items: center; gap: 12px;">
-            <div style="width: 44px; height: 44px; border-radius: 10px; background: #faf9f5; border: 1px solid #e9e4db; display: flex; align-items: center; justify-content: center; font-size: 20px;">
-              🥗
-            </div>
+            <div style="width: 44px; height: 44px; border-radius: 10px; background: #f0fdf4; border: 1px solid #bbf7d0; color: #256b40; display: flex; align-items: center; justify-content: center; flex-shrink: 0;"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path><polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline><line x1="12" y1="22.08" x2="12" y2="12"></line></svg></div>
             <div>
               <div style="font-size: 13.5px; font-weight: 600; color: #0f172a;">
                 Kiện hàng nông sản hữu cơ
@@ -97,13 +95,13 @@
   </div>
 <% } else { %>
   <div style="text-align: center; padding: 60px 20px; background: #faf9f5; border-radius: 18px; border: 1.5px dashed #d5cfc2;">
-    <div style="font-size: 42px; margin-bottom: 12px;">📦</div>
+    <div style="font-size: 42px; margin-bottom: 12px;"></div>
     <h3 style="font-size: 18px; font-weight: 700; color: #16301f; margin-bottom: 6px;">Không có đơn hàng nào</h3>
     <p style="font-size: 13.5px; color: #64748b; margin-bottom: 20px; max-width: 420px; margin-left: auto; margin-right: auto;">
       Bạn chưa có đơn hàng nào trong mục này. Hãy ghé qua cửa hàng để chọn nông sản hữu cơ tươi ngon hôm nay nhé!
     </p>
     <a href="/shop" class="btn btn-forest" style="padding: 10px 26px; border-radius: 9999px;">
-      🛒 Khám Phá Cửa Hàng Ngay
+      Khám Phá Cửa Hàng Ngay
     </a>
   </div>
 <% } %>

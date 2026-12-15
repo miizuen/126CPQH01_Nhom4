@@ -1,0 +1,207 @@
+<div style="margin-bottom: 24px;">
+  <a href="/user/orders" style="display: inline-flex; align-items: center; gap: 6px; color: #256b40; font-weight: 600; font-size: 13.5px; text-decoration: none; margin-bottom: 12px;">
+    ← Quay lại danh sách đơn hàng
+  </a>
+
+  <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
+    <div>
+      <h2 style="font-family: 'Lora', Georgia, serif; font-size: 24px; font-weight: 700; color: #16301f; margin: 0;">
+        Chi Tiết Đơn Hàng #<%= (order.orderCode || order._id.toString().slice(-8)).toUpperCase() %>
+      </h2>
+      <p style="font-size: 13.5px; color: #64748b; margin: 4px 0 0 0;">
+        Đặt lúc: <%= new Date(order.createdAt).toLocaleString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) %>
+      </p>
+    </div>
+
+    <% 
+      const statusMap = {
+        'PENDING': { label: 'Chờ xử lý', bg: '#fef3c7', color: '#92400e', border: '#fde68a' },
+        'CONFIRMED': { label: 'Đã xác nhận', bg: '#e0f2fe', color: '#0369a1', border: '#bae6fd' },
+        'SHIPPING': { label: 'Đang giao hàng', bg: '#f3e8ff', color: '#6b21a8', border: '#e9d5ff' },
+        'DELIVERED': { label: 'Đã giao thành công', bg: '#dcfce7', color: '#166534', border: '#bbf7d0' },
+        'CANCELLED': { label: 'Đã hủy', bg: '#fee2e2', color: '#991b1b', border: '#fecaca' },
+        'RETURN_REQUESTED': { label: 'Đang yêu cầu hoàn trả', bg: '#fef3c7', color: '#92400e', border: '#fde68a' },
+        'RETURNED': { label: 'Đã hoàn trả', bg: '#f1f5f9', color: '#475569', border: '#cbd5e1' }
+      };
+      const st = statusMap[order.status] || { label: order.status, bg: '#f1f5f9', color: '#475569', border: '#cbd5e1' };
+    %>
+    <span style="background: <%= st.bg %>; color: <%= st.color %>; border: 1px solid <%= st.border %>; padding: 6px 16px; border-radius: 9999px; font-size: 13px; font-weight: 700;">
+      <%= st.label %>
+    </span>
+  </div>
+</div>
+
+<!-- Thông tin giao hàng & Thanh toán -->
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 18px; margin-bottom: 24px;">
+  <div style="background: #faf9f5; border: 1px solid #eee8dd; border-radius: 16px; padding: 20px;">
+    <div style="font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.8px; color: #256b40; margin-bottom: 10px;">
+      Địa chỉ nhận hàng
+    </div>
+    <div style="font-size: 15px; font-weight: 700; color: #0f172a; margin-bottom: 4px;">
+      <%= order.shippingAddress ? order.shippingAddress.fullName : '' %>
+    </div>
+    <div style="font-size: 13.5px; color: #475569; margin-bottom: 4px;">
+      SĐT: <%= order.shippingAddress ? order.shippingAddress.phone : '' %>
+    </div>
+    <div style="font-size: 13.5px; color: #475569; line-height: 1.5;">
+      <%= order.shippingAddress ? order.shippingAddress.address : '' %>
+    </div>
+  </div>
+
+  <div style="background: #faf9f5; border: 1px solid #eee8dd; border-radius: 16px; padding: 20px;">
+    <div style="font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.8px; color: #256b40; margin-bottom: 10px;">
+      Thanh toán & Vận chuyển
+    </div>
+    <div style="font-size: 14px; color: #334155; margin-bottom: 6px;">
+      Phương thức: <strong><%= order.paymentMethod === 'BANK_TRANSFER' ? 'Chuyển khoản ngân hàng (VietQR)' : 'Thanh toán khi nhận hàng (COD)' %></strong>
+    </div>
+    <div style="font-size: 14px; color: #334155; margin-bottom: 6px;">
+      Trạng thái thanh toán:
+      <strong style="color: <%= order.paymentStatus === 'PAID' ? '#166534' : '#b45309' %>;">
+        <%= order.paymentStatus === 'PAID' ? 'Đã thanh toán' : 'Chưa thanh toán' %>
+      </strong>
+    </div>
+    <% if (order.cancelReason) { %>
+      <div style="font-size: 13px; color: #991b1b; margin-top: 6px;">
+        Lý do hủy: <%= order.cancelReason %>
+      </div>
+    <% } %>
+  </div>
+</div>
+
+<!-- Danh sách sản phẩm trong đơn -->
+<div style="background: #ffffff; border: 1.5px solid #eee8dd; border-radius: 16px; padding: 24px; margin-bottom: 24px;">
+  <h3 style="font-size: 16px; font-weight: 700; color: #16301f; margin: 0 0 16px 0; padding-bottom: 12px; border-bottom: 1px solid #f1ece4;">
+    Sản phẩm đã đặt (<%= order.items ? order.items.length : 0 %> món)
+  </h3>
+
+  <div style="display: flex; flex-direction: column; gap: 14px;">
+    <% if (order.items && order.items.length) { %>
+      <% order.items.forEach(item => { 
+        const prodImg = item.productImage || (item.product && item.product.images && item.product.images[0]) || '/images/cai-kale.jpg';
+      %>
+        <div style="display: flex; justify-content: space-between; align-items: center; gap: 16px; padding-bottom: 14px; border-bottom: 1px solid #f5f2eb;">
+          <div style="display: flex; align-items: center; gap: 14px;">
+            <img src="<%= prodImg %>" alt="<%= item.productName %>" style="width: 56px; height: 56px; border-radius: 10px; object-fit: cover; border: 1px solid #e2ded5;" onerror="this.onerror=null; this.src='/images/cai-kale.jpg';">
+            <div>
+              <div style="font-size: 14.5px; font-weight: 700; color: #0f172a;">
+                <%= item.productName || (item.product ? item.product.name : 'Nông sản hữu cơ') %>
+              </div>
+              <div style="font-size: 12.5px; color: #64748b; margin-top: 2px;">
+                <% if (item.variantName) { %>
+                  <span style="background: #eaf6ee; color: #166534; padding: 2px 8px; border-radius: 10px; font-weight: 600; margin-right: 6px;"><%= item.variantName %></span>
+                <% } %>
+                <span><%= (item.price || 0).toLocaleString('vi-VN') %>đ × <%= item.quantity %></span>
+              </div>
+            </div>
+          </div>
+          <div style="font-size: 15px; font-weight: 700; color: #16301f; text-align: right;">
+            <div><%= ((item.price || 0) * (item.quantity || 1)).toLocaleString('vi-VN') %>đ</div>
+            <% if (order.status === 'DELIVERED' && item.product && !item.reviewed) { %>
+              <button type="button" onclick="reviewItem('<%= order._id %>', '<%= item.product._id || item.product %>', '<%= (item.productName || '').replace(/['\\]/g, '') %>')" style="margin-top: 6px; background: #f0fdf4; color: #166534; border: 1px solid #bbf7d0; border-radius: 16px; padding: 4px 12px; font-size: 12px; font-weight: 700; cursor: pointer;">
+                ★ Đánh giá
+              </button>
+            <% } else if (item.reviewed) { %>
+              <div style="margin-top: 4px; font-size: 11.5px; color: #16a34a; font-weight: 600;">✓ Đã đánh giá</div>
+            <% } %>
+          </div>
+        </div>
+      <% }) %>
+    <% } %>
+  </div>
+
+  <!-- Tổng kết tiền -->
+  <div style="margin-top: 18px; display: flex; flex-direction: column; gap: 8px; max-width: 340px; margin-left: auto;">
+    <div style="display: flex; justify-content: space-between; font-size: 14px; color: #475569;">
+      <span>Tiền hàng:</span>
+      <strong><%= (order.subtotal || 0).toLocaleString('vi-VN') %>đ</strong>
+    </div>
+    <div style="display: flex; justify-content: space-between; font-size: 14px; color: #475569;">
+      <span>Phí vận chuyển:</span>
+      <strong><%= order.shippingFee === 0 ? 'Miễn phí (0đ)' : (order.shippingFee || 0).toLocaleString('vi-VN') + 'đ' %></strong>
+    </div>
+    <% if (order.discount && order.discount > 0) { %>
+      <div style="display: flex; justify-content: space-between; font-size: 14px; color: #166534;">
+        <span>Giảm giá:</span>
+        <strong>-<%= order.discount.toLocaleString('vi-VN') %>đ</strong>
+      </div>
+    <% } %>
+    <div style="display: flex; justify-content: space-between; font-size: 17px; padding-top: 10px; border-top: 1.5px dashed #e2ded5;">
+      <span style="font-weight: 700; color: #0f172a;">Tổng thanh toán:</span>
+      <strong style="color: #c2410c; font-size: 20px;"><%= (order.total || 0).toLocaleString('vi-VN') %>đ</strong>
+    </div>
+  </div>
+</div>
+
+<% if (order.status === 'PENDING') { %>
+  <div style="display: flex; justify-content: flex-end;">
+    <button type="button" onclick="cancelOrder('<%= order._id %>')" style="background: #fff1f2; color: #be123c; border: 1px solid #fecdd3; border-radius: 9999px; padding: 10px 22px; font-size: 13.5px; font-weight: 700; cursor: pointer;">
+      Hủy đơn hàng này
+    </button>
+  </div>
+
+  <script>
+    async function cancelOrder(orderId) {
+      const reason = prompt('Nhập lý do hủy đơn hàng (tùy chọn):') || 'Khách hàng thay đổi nhu cầu';
+      if (!confirm('Bạn có chắc muốn hủy đơn hàng này?')) return;
+      try {
+        const res = await fetch(`/user/orders/${orderId}/cancel`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ reason })
+        });
+        const data = await res.json();
+        if (data.success) {
+          location.reload();
+        } else {
+          alert(data.message || 'Không thể hủy đơn hàng');
+        }
+      } catch (e) {
+        alert('Có lỗi xảy ra khi hủy đơn');
+      }
+    }
+  </script>
+<% } else if (order.status === 'DELIVERED') { %>
+  <div style="display: flex; justify-content: flex-end; gap: 10px;">
+    <button type="button" onclick="requestReturn('<%= order._id %>')" style="background: #fffbeb; color: #92400e; border: 1px solid #fde68a; border-radius: 9999px; padding: 10px 22px; font-size: 13.5px; font-weight: 700; cursor: pointer;">
+      Yêu cầu hoàn trả
+    </button>
+  </div>
+  <script>
+    async function reviewItem(orderId, productId, name) {
+      const rating = prompt(`Đánh giá "${name}" (nhập số sao từ 1 đến 5):`, '5');
+      if (!rating) return;
+      const comment = prompt('Nhận xét của bạn về sản phẩm:', 'Sản phẩm tươi ngon, đóng gói cẩn thận!');
+      if (!comment) return;
+      try {
+        const res = await fetch(`/user/orders/${orderId}/review/${productId}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ rating: Math.min(5, Math.max(1, parseInt(rating) || 5)), comment })
+        });
+        const data = await res.json();
+        alert(data.message || 'Đã gửi đánh giá');
+        if (data.success) location.reload();
+      } catch {
+        alert('Không thể gửi đánh giá lúc này');
+      }
+    }
+
+    async function requestReturn(orderId) {
+      const reason = prompt('Nhập lý do yêu cầu hoàn trả:');
+      if (!reason) return;
+      try {
+        const res = await fetch(`/user/orders/${orderId}/return`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ reason })
+        });
+        const data = await res.json();
+        alert(data.message || 'Đã gửi yêu cầu');
+        if (data.success) location.reload();
+      } catch {
+        alert('Lỗi gửi yêu cầu hoàn trả');
+      }
+    }
+  </script>
+<% } %>

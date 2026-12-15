@@ -107,7 +107,7 @@
     }
 
     .auth-sidebar::after {
-      content: "🌿";
+      content: "";
       font-size: 180px;
       opacity: 0.04;
       position: absolute;
@@ -420,7 +420,7 @@
       <div class="sidebar-footer">
         <span>© 2026 ORGO Organic Vietnam</span>
         <span style="display: flex; gap: 6px;">
-          <span>🌱</span><span>🍎</span><span>🥬</span>
+          <span></span><span></span><span></span>
         </span>
       </div>
     </aside>
@@ -432,10 +432,10 @@
       </a>
 
       <% if (locals.success && success.length) { %>
-        <div class="alert alert-success"><span>✅</span> <%= success %></div>
+        <div class="alert alert-success"><span></span> <%= success %></div>
       <% } %>
       <% if (locals.error && error.length) { %>
-        <div class="alert alert-error"><span>⚠️</span> <%= error %></div>
+        <div class="alert alert-error"><span></span> <%= error %></div>
       <% } %>
 
       <%- body %>

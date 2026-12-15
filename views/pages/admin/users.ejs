@@ -1,37 +1,119 @@
-<div class="container" style="padding: 40px 20px;">
-  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px;">
-    <h1 style="font-size: 24px; font-weight: 800; color: var(--dark);">Quản Lý Người Dùng & Phân Quyền</h1>
-    <a href="/admin" class="btn btn-outline btn-sm">← Quay lại Dashboard</a>
+<div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; flex-wrap: wrap; gap: 14px;">
+  <div>
+    <div style="font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: 1.5px; color: #107070; margin-bottom: 4px;">
+      TÀI KHOẢN & PHÂN QUYỀN RBAC
+    </div>
+    <h1 style="font-family: 'Playfair Display', serif; font-size: 28px; font-weight: 700; color: #083838; margin: 0;">
+      Quản Lý Người Dùng & Yêu Cầu Nâng Cấp
+    </h1>
   </div>
+  <a href="/admin" style="background: #fff; color: #083838; border: 1px solid #e2dfd7; padding: 9px 18px; border-radius: 30px; font-size: 13.5px; font-weight: 700; text-decoration: none;">← Tổng quan</a>
+</div>
 
-  <div style="background: var(--white); border-radius: var(--radius-md); padding: 24px; border: 1px solid var(--gray-200);">
-    <table style="width: 100%; border-collapse: collapse;">
+<!-- Yêu cầu nâng cấp Seller / Expert đang chờ duyệt -->
+<% if (typeof upgradeRequests !== 'undefined' && upgradeRequests.length > 0) { %>
+  <div style="background: #fffbeb; border: 1.5px solid #fde68a; border-radius: 20px; padding: 22px 26px; margin-bottom: 24px;">
+    <h3 style="font-size: 17px; font-weight: 800; color: #92400e; margin: 0 0 14px 0;">
+      Yêu Cầu Nâng Cấp Tài Khoản Chờ Duyệt (<%= upgradeRequests.length %>)
+    </h3>
+    <div style="display: flex; flex-direction: column; gap: 12px;">
+      <% upgradeRequests.forEach(reqUser => { %>
+        <div style="background: #fff; border: 1px solid #fde68a; border-radius: 14px; padding: 14px 18px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
+          <div>
+            <div style="font-weight: 700; color: #083838; font-size: 15px;">
+              <%= reqUser.fullName %> (<%= reqUser.email %>)
+              <span style="background: #fef3c7; color: #92400e; font-size: 11px; padding: 2px 8px; border-radius: 12px; margin-left: 6px;">
+                Xin lên: <%= reqUser.upgradeRequest.type %>
+              </span>
+            </div>
+            <% if (reqUser.upgradeData) { %>
+              <div style="font-size: 12.5px; color: #64748b; margin-top: 4px;">
+                <%= reqUser.upgradeData.shopName ? 'Nông trại: ' + reqUser.upgradeData.shopName : '' %>
+                <%= reqUser.upgradeData.title ? reqUser.upgradeData.title + ' - ' + (reqUser.upgradeData.specialization || '') : '' %>
+              </div>
+            <% } %>
+          </div>
+          <div style="display: flex; gap: 8px;">
+            <form action="/admin/users/<%= reqUser._id %>/upgrade-approve" method="POST" style="margin: 0;">
+              <button type="submit" style="background: #107070; color: #fff; border: none; border-radius: 20px; padding: 7px 16px; font-size: 12.5px; font-weight: 700; cursor: pointer;">✓ Duyệt nâng cấp</button>
+            </form>
+            <form action="/admin/users/<%= reqUser._id %>/upgrade-reject" method="POST" style="margin: 0;">
+              <button type="submit" style="background: #fff1f2; color: #be123c; border: 1px solid #fecdd3; border-radius: 20px; padding: 7px 16px; font-size: 12.5px; font-weight: 700; cursor: pointer;">Từ chối</button>
+            </form>
+          </div>
+        </div>
+      <% }) %>
+    </div>
+  </div>
+<% } %>
+
+<!-- Bộ lọc theo vai trò -->
+<div style="display: flex; gap: 8px; margin-bottom: 20px; flex-wrap: wrap;">
+  <% const roleTabs = [
+    { key: 'ALL', label: 'Tất cả' },
+    { key: 'USER', label: 'Khách hàng (USER)' },
+    { key: 'SELLER', label: 'Nhà vườn (SELLER)' },
+    { key: 'EXPERT', label: 'Chuyên gia (EXPERT)' },
+    { key: 'ADMIN', label: 'Quản trị (ADMIN)' }
+  ]; %>
+  <% roleTabs.forEach(t => { %>
+    <a href="/admin/users?role=<%= t.key %>" style="padding: 8px 16px; border-radius: 9999px; font-size: 13px; font-weight: 700; text-decoration: none; <%= activeRole === t.key ? 'background: #083838; color: #fff;' : 'background: #fff; color: #475569; border: 1px solid #e2dfd7;' %>">
+      <%= t.label %>
+    </a>
+  <% }) %>
+</div>
+
+<div style="background: #FFFFFF; border-radius: 20px; padding: 26px; border: 1px solid #E2DFD7;">
+  <div style="overflow-x: auto;">
+    <table style="width: 100%; border-collapse: collapse; text-align: left;">
       <thead>
-        <tr style="text-align: left; font-size: 13px; color: var(--gray-500); border-bottom: 1.5px solid var(--gray-200);">
-          <th style="padding-bottom: 10px;">Họ tên</th>
-          <th style="padding-bottom: 10px;">Email</th>
-          <th style="padding-bottom: 10px;">Vai trò hiện tại</th>
-          <th style="padding-bottom: 10px;">Phân quyền</th>
+        <tr style="text-align: left; font-size: 12px; text-transform: uppercase; letter-spacing: 0.5px; color: #64748b; border-bottom: 1.5px solid #E2DFD7;">
+          <th style="padding: 12px 14px;">Họ tên & Email</th>
+          <th style="padding: 12px 14px;">Vai trò</th>
+          <th style="padding: 12px 14px;">Trạng thái</th>
+          <th style="padding: 12px 14px;">Phân quyền</th>
+          <th style="padding: 12px 14px; text-align: right;">Khóa / Mở</th>
         </tr>
       </thead>
       <tbody>
         <% users.forEach(u => { %>
-          <tr style="border-bottom: 1px solid var(--gray-200);">
-            <td style="padding: 14px 0;"><strong><%= u.fullName %></strong></td>
-            <td style="padding: 14px 0; color: var(--gray-500);"><%= u.email %></td>
-            <td style="padding: 14px 0;">
-              <span style="background: var(--primary-light); color: var(--primary-dark); font-size: 12px; font-weight: 700; padding: 2px 10px; border-radius: var(--radius-full);"><%= u.role %></span>
+          <tr style="border-bottom: 1px solid #f1f5f9;">
+            <td style="padding: 14px;">
+              <div style="font-weight: 700; color: #083838;"><%= u.fullName %></div>
+              <div style="font-size: 12.5px; color: #64748b;"><%= u.email %></div>
             </td>
-            <td style="padding: 14px 0;">
+            <td style="padding: 14px;">
+              <span style="background: <%= u.role === 'ADMIN' ? '#083838' : (u.role === 'SELLER' ? '#dcfce7' : (u.role === 'EXPERT' ? '#e0f2fe' : '#f1f5f9')) %>; color: <%= u.role === 'ADMIN' ? '#fff' : (u.role === 'SELLER' ? '#166534' : (u.role === 'EXPERT' ? '#0369a1' : '#334155')) %>; font-size: 12px; font-weight: 700; padding: 4px 12px; border-radius: 20px;">
+                <%= u.role %>
+              </span>
+            </td>
+            <td style="padding: 14px;">
+              <span style="background: <%= u.status === 'ACTIVE' ? '#dcfce7' : (u.status === 'BANNED' ? '#fee2e2' : '#fef3c7') %>; color: <%= u.status === 'ACTIVE' ? '#166534' : (u.status === 'BANNED' ? '#991b1b' : '#92400e') %>; font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 20px;">
+                <%= u.status %>
+              </span>
+            </td>
+            <td style="padding: 14px;">
               <form action="/admin/users/<%= u._id %>/role" method="POST" style="display: flex; gap: 8px; margin: 0;">
-                <select name="role" style="padding: 6px 10px; border: 1px solid var(--gray-200); border-radius: var(--radius-sm); font-size: 13px;">
-                  <option value="CUSTOMER" <%= u.role === 'CUSTOMER' ? 'selected' : '' %>>CUSTOMER</option>
-                  <option value="SELLER" <%= u.role === 'SELLER' ? 'selected' : '' %>>SELLER</option>
-                  <option value="EXPERT" <%= u.role === 'EXPERT' ? 'selected' : '' %>>EXPERT</option>
-                  <option value="ADMIN" <%= u.role === 'ADMIN' ? 'selected' : '' %>>ADMIN</option>
+                <select name="role" style="padding: 6px 10px; border: 1px solid #cbd5e1; border-radius: 10px; font-size: 13px; background: #fff;">
+                  <option value="USER" <%= u.role === 'USER' ? 'selected' : '' %>>USER (Khách hàng)</option>
+                  <option value="SELLER" <%= u.role === 'SELLER' ? 'selected' : '' %>>SELLER (Nhà vườn)</option>
+                  <option value="EXPERT" <%= u.role === 'EXPERT' ? 'selected' : '' %>>EXPERT (Chuyên gia)</option>
+                  <option value="ADMIN" <%= u.role === 'ADMIN' ? 'selected' : '' %>>ADMIN (Quản trị)</option>
                 </select>
-                <button type="submit" class="btn btn-outline btn-sm">Cập nhật</button>
+                <button type="submit" style="background: #107070; color: #fff; border: none; border-radius: 18px; padding: 6px 14px; font-size: 12.5px; font-weight: 700; cursor: pointer;">Cập nhật</button>
               </form>
+            </td>
+            <td style="padding: 14px; text-align: right;">
+              <% if (u._id.toString() !== user._id.toString()) { %>
+                <form action="/admin/users/<%= u._id %>/status" method="POST" style="margin: 0;">
+                  <input type="hidden" name="status" value="<%= u.status === 'BANNED' ? 'ACTIVE' : 'BANNED' %>">
+                  <button type="submit" style="background: <%= u.status === 'BANNED' ? '#dcfce7' : '#fff1f2' %>; color: <%= u.status === 'BANNED' ? '#166534' : '#be123c' %>; border: 1px solid <%= u.status === 'BANNED' ? '#bbf7d0' : '#fecdd3' %>; border-radius: 18px; padding: 6px 14px; font-size: 12.5px; font-weight: 700; cursor: pointer;">
+                    <%= u.status === 'BANNED' ? 'Mở khóa' : 'Khóa TK' %>
+                  </button>
+                </form>
+              <% } else { %>
+                <span style="font-size: 12px; color: #94a3b8;">Tài khoản của bạn</span>
+              <% } %>
             </td>
           </tr>
         <% }) %>

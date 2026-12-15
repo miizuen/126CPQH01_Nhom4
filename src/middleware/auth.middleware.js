@@ -1,5 +1,6 @@
 const jwt = require('jsonwebtoken');
 const User = require('../models/User');
+const Cart = require('../models/Cart');
 
 /**
  * Middleware xác thực JWT từ cookie hoặc Authorization header.
@@ -29,6 +30,12 @@ const authenticate = async (req, res, next) => {
 
     req.user = user;
     res.locals.user = user;
+    if (user.role !== 'ADMIN') {
+      const cart = await Cart.findOne({ user: user._id }).select('items');
+      res.locals.cartCount = cart ? cart.items.reduce((s, i) => s + (i.quantity || 0), 0) : 0;
+    } else {
+      res.locals.cartCount = 0;
+    }
     next();
   } catch (err) {
     req.user = null;
@@ -42,6 +49,10 @@ const authenticate = async (req, res, next) => {
  */
 const requireAuth = (req, res, next) => {
   if (!req.user) {
+    const wantsJson = req.xhr || (req.headers.accept && req.headers.accept.includes('application/json') && !req.headers.accept.includes('text/html'));
+    if (wantsJson) {
+      return res.status(401).json({ success: false, message: 'Vui lòng đăng nhập để tiếp tục' });
+    }
     req.flash('error', 'Vui lòng đăng nhập để tiếp tục');
     return res.redirect('/auth/login');
   }

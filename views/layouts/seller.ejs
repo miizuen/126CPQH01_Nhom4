@@ -315,7 +315,7 @@
       </a>
 
       <div class="seller-profile-badge">
-        <span style="font-size: 16px;">🌱</span>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#86efac" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
         <span class="seller-name"><%= locals.user && user.fullName ? user.fullName : 'Nông Trại Hữu Cơ' %></span>
       </div>
 
@@ -374,7 +374,9 @@
 
       <!-- Farm Badge info -->
       <div class="seller-farm-badge">
-        <div class="seller-farm-icon">🌿</div>
+        <div class="seller-farm-icon">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>
+        </div>
         <div class="seller-farm-info">
           <div class="seller-farm-name"><%= locals.user && user.fullName ? user.fullName : 'Nông Trại Xanh' %></div>
           <div class="seller-farm-status">
@@ -385,6 +387,16 @@
     </aside>
 
     <main class="seller-content">
+      <% if (locals.success && success.length) { %>
+        <div style="background: #ecfdf5; border: 1.5px solid #a7f3d0; color: #065f46; border-radius: 14px; padding: 14px 20px; margin-bottom: 22px; display: flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 600;">
+          <span>✓</span><span><%= success %></span>
+        </div>
+      <% } %>
+      <% if (locals.error && error.length) { %>
+        <div style="background: #fef2f2; border: 1.5px solid #fecaca; color: #991b1b; border-radius: 14px; padding: 14px 20px; margin-bottom: 22px; display: flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 600;">
+          <span>!</span><span><%= error %></span>
+        </div>
+      <% } %>
       <%- body %>
     </main>
   </div>

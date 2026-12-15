@@ -30,17 +30,26 @@ router.get('/profile', async (req, res) => {
 
 router.post('/profile', async (req, res) => {
   try {
-    const { fullName, phone } = req.body;
-    await User.findByIdAndUpdate(req.user._id, { fullName, phone });
+    const { fullName, phone, address } = req.body;
+    await User.findByIdAndUpdate(req.user._id, {
+      fullName: fullName?.trim(),
+      phone: phone?.trim() || null,
+      address: address?.trim() || null
+    });
+    if (req.session.user && fullName) req.session.user.fullName = fullName.trim();
     req.flash('success', 'Cập nhật hồ sơ thành công!');
     res.redirect('/user/profile');
-  } catch (err) { req.flash('error', 'Lỗi'); res.redirect('/user/profile'); }
+  } catch (err) { req.flash('error', 'Lỗi cập nhật hồ sơ'); res.redirect('/user/profile'); }
 });
 
 // ─── Đổi mật khẩu ─────────────────────────────────────────────────────────────
 router.post('/change-password', async (req, res) => {
   try {
     const { currentPassword, newPassword, confirmPassword } = req.body;
+    if (!newPassword || newPassword.length < 6) {
+      req.flash('error', 'Mật khẩu mới phải có ít nhất 6 ký tự');
+      return res.redirect('/user/profile');
+    }
     if (newPassword !== confirmPassword) {
       req.flash('error', 'Mật khẩu xác nhận không khớp');
       return res.redirect('/user/profile');
@@ -54,7 +63,7 @@ router.post('/change-password', async (req, res) => {
     await user.save();
     req.flash('success', 'Đổi mật khẩu thành công!');
     res.redirect('/user/profile');
-  } catch (err) { req.flash('error', 'Lỗi'); res.redirect('/user/profile'); }
+  } catch (err) { req.flash('error', 'Lỗi đổi mật khẩu'); res.redirect('/user/profile'); }
 });
 
 // ─── Địa chỉ ──────────────────────────────────────────────────────────────────
@@ -77,6 +86,9 @@ router.delete('/addresses/:id', async (req, res) => {
 // ─── Đơn hàng ─────────────────────────────────────────────────────────────────
 router.get('/orders', async (req, res) => {
   try {
+    if (req.user.role === 'ADMIN') {
+      return res.redirect('/admin');
+    }
     const { status, page = 1 } = req.query;
     const limit = 10;
     const skip = (parseInt(page) - 1) * limit;
@@ -121,9 +133,15 @@ router.post('/orders/:id/cancel', async (req, res) => {
     order.cancelReason = reason;
     order.cancelledAt = new Date();
     await order.save();
-    // Restore stock
+    // Restore stock & coupon usage
     for (const item of order.items) {
       await require('../models/Product').findByIdAndUpdate(item.product, { $inc: { stock: item.quantity } });
+    }
+    if (order.couponCode) {
+      await require('../models/DiscountCode').findOneAndUpdate(
+        { code: order.couponCode, usedCount: { $gt: 0 } },
+        { $inc: { usedCount: -1 } }
+      );
     }
     res.json({ success: true, message: 'Đã huỷ đơn hàng' });
   } catch (err) { res.json({ success: false }); }
@@ -169,28 +187,38 @@ router.post('/orders/:orderId/review/:productId', async (req, res) => {
 });
 
 // ─── Đăng ký Seller / Expert ──────────────────────────────────────────────────
-router.get('/upgrade', (req, res) => {
+router.get('/upgrade', async (req, res) => {
+  const pageUser = await User.findById(req.user._id);
   res.render('pages/user/upgrade', {
     layout: 'layouts/user',
-    title: 'Nâng cấp tài khoản – ORGO'
+    title: 'Nâng cấp tài khoản – ORGO',
+    pageUser
   });
 });
 
 router.post('/upgrade/seller', async (req, res) => {
   try {
     const user = await User.findById(req.user._id);
+    if (user.role === 'SELLER') {
+      return res.json({ success: false, message: 'Bạn đã là Nhà vườn / Người bán trên ORGO' });
+    }
     if (user.upgradeRequest?.status === 'PENDING') {
       return res.json({ success: false, message: 'Đã có yêu cầu đang chờ duyệt' });
     }
+    const { shopName, shopDescription, address } = req.body;
     user.upgradeRequest = { type: 'SELLER', status: 'PENDING', submittedAt: new Date() };
+    user.upgradeData = { shopName: shopName || user.fullName, shopDescription, address };
     await user.save();
-    res.json({ success: true, message: 'Yêu cầu đã được gửi, chờ Admin duyệt!' });
-  } catch (err) { res.json({ success: false }); }
+    res.json({ success: true, message: 'Yêu cầu mở gian hàng đã được gửi, chờ Admin duyệt!' });
+  } catch (err) { res.json({ success: false, message: 'Có lỗi xảy ra' }); }
 });
 
 router.post('/upgrade/expert', async (req, res) => {
   try {
     const user = await User.findById(req.user._id);
+    if (user.role === 'EXPERT') {
+      return res.json({ success: false, message: 'Bạn đã là Chuyên gia trên ORGO' });
+    }
     if (user.upgradeRequest?.status === 'PENDING') {
       return res.json({ success: false, message: 'Đã có yêu cầu đang chờ duyệt' });
     }
@@ -198,8 +226,8 @@ router.post('/upgrade/expert', async (req, res) => {
     user.upgradeRequest = { type: 'EXPERT', status: 'PENDING', submittedAt: new Date() };
     user.upgradeData = { title, specialization, bio, credentials };
     await user.save();
-    res.json({ success: true, message: 'Yêu cầu đã được gửi!' });
-  } catch (err) { res.json({ success: false }); }
+    res.json({ success: true, message: 'Yêu cầu trở thành Chuyên gia đã được gửi, chờ Admin duyệt!' });
+  } catch (err) { res.json({ success: false, message: 'Có lỗi xảy ra' }); }
 });
 
 module.exports = router;

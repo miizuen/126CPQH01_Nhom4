@@ -1,0 +1,143 @@
+<div style="display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 24px; flex-wrap: wrap; gap: 16px;">
+  <div>
+    <div style="font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: 1.5px; color: #107070; margin-bottom: 4px;">
+      TÀI CHÍNH & ĐỐI SOÁT SÀN
+    </div>
+    <h1 style="font-family: 'Playfair Display', serif; font-size: 28px; font-weight: 700; color: #083838; margin: 0;">
+      Duyệt Yêu Cầu Rút Tiền Nhà Vườn (Seller)
+    </h1>
+    <p style="color: #64748b; font-size: 14px; margin: 4px 0 0 0;">
+      Kiểm tra số dư ví tạm giữ của nông trại và xác nhận giải ngân chuyển khoản hoặc từ chối hoàn tiền
+    </p>
+  </div>
+</div>
+
+<!-- Tóm tắt trạng thái -->
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-bottom: 24px;">
+  <div style="background: #fffbeb; border: 1px solid #fde68a; border-radius: 16px; padding: 18px 20px;">
+    <div style="font-size: 12px; font-weight: 700; color: #92400e; text-transform: uppercase;">Chờ duyệt</div>
+    <div style="font-size: 26px; font-weight: 800; color: #b45309; margin-top: 4px;"><%= summary.pendingCount %> lệnh</div>
+    <div style="font-size: 12.5px; color: #92400e; font-weight: 600; margin-top: 2px;">Tổng: <%= summary.pendingAmount.toLocaleString('vi-VN') %> đ</div>
+  </div>
+  <div style="background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 16px; padding: 18px 20px;">
+    <div style="font-size: 12px; font-weight: 700; color: #166534; text-transform: uppercase;">Đã chuyển khoản</div>
+    <div style="font-size: 26px; font-weight: 800; color: #15803d; margin-top: 4px;"><%= summary.paidCount %> lệnh</div>
+    <div style="font-size: 12.5px; color: #166534; font-weight: 600; margin-top: 2px;">Đã đối soát xong</div>
+  </div>
+  <div style="background: #fef2f2; border: 1px solid #fecaca; border-radius: 16px; padding: 18px 20px;">
+    <div style="font-size: 12px; font-weight: 700; color: #991b1b; text-transform: uppercase;">Đã từ chối</div>
+    <div style="font-size: 26px; font-weight: 800; color: #dc2626; margin-top: 4px;"><%= summary.rejectedCount %> lệnh</div>
+    <div style="font-size: 12.5px; color: #991b1b; font-weight: 600; margin-top: 2px;">Đã hoàn lại vào ví</div>
+  </div>
+</div>
+
+<!-- Bộ lọc tab -->
+<div style="display: flex; gap: 8px; margin-bottom: 20px; flex-wrap: wrap;">
+  <% const tabs = [
+    { key: 'ALL', label: 'Tất cả' },
+    { key: 'PENDING', label: 'Đang chờ duyệt' },
+    { key: 'PAID', label: 'Đã chuyển khoản' },
+    { key: 'REJECTED', label: 'Đã từ chối' }
+  ]; %>
+  <% tabs.forEach(t => { %>
+    <a href="/admin/payouts?status=<%= t.key %>" style="padding: 8px 18px; border-radius: 9999px; font-size: 13.5px; font-weight: 700; text-decoration: none; <%= activeStatus === t.key ? 'background: #083838; color: #fff;' : 'background: #fff; color: #475569; border: 1px solid #e2dfd7;' %>">
+      <%= t.label %>
+    </a>
+  <% }) %>
+</div>
+
+<!-- Bảng yêu cầu rút tiền -->
+<div style="background: #FFFFFF; border-radius: 20px; padding: 26px; border: 1px solid #E2DFD7;">
+  <% if (payouts && payouts.length) { %>
+    <div style="overflow-x: auto;">
+      <table style="width: 100%; border-collapse: collapse; text-align: left;">
+        <thead>
+          <tr style="font-size: 12px; text-transform: uppercase; letter-spacing: 0.5px; color: #64748b; border-bottom: 1.5px solid #E2DFD7;">
+            <th style="padding: 12px 14px;">Nhà vườn / Người yêu cầu</th>
+            <th style="padding: 12px 14px;">Số tiền rút</th>
+            <th style="padding: 12px 14px;">Tài khoản nhận</th>
+            <th style="padding: 12px 14px;">Ngày gửi</th>
+            <th style="padding: 12px 14px;">Trạng thái & Ghi chú</th>
+            <th style="padding: 12px 14px; text-align: right;">Xử lý của Admin</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% payouts.forEach(p => { 
+            const reqId = p.requester?._id?.toString();
+            const shopName = reqId && sellerMap[reqId] ? sellerMap[reqId] : '';
+          %>
+            <tr style="border-bottom: 1px solid #f1f5f9;">
+              <td style="padding: 16px 14px;">
+                <div style="font-weight: 700; color: #083838; font-size: 14.5px;">
+                  <%= shopName || (p.requester ? p.requester.fullName : p.accountName) %>
+                </div>
+                <div style="font-size: 12.5px; color: #64748b;">
+                  <%= p.requester ? p.requester.email : '' %>
+                </div>
+                <% if (p.wallet) { %>
+                  <div style="font-size: 11.5px; color: #107070; font-weight: 600; margin-top: 2px;">
+                    Số dư ví: <%= (p.wallet.balance || 0).toLocaleString('vi-VN') %>đ (Tạm giữ: <%= (p.wallet.lockedAmount || 0).toLocaleString('vi-VN') %>đ)
+                  </div>
+                <% } %>
+              </td>
+              <td style="padding: 16px 14px;">
+                <span style="font-size: 17px; font-weight: 800; color: #c2410c;">
+                  <%= (p.amount || 0).toLocaleString('vi-VN') %> đ
+                </span>
+              </td>
+              <td style="padding: 16px 14px; font-size: 13.5px;">
+                <div style="font-weight: 700; color: #0f172a;"><%= p.bankName %></div>
+                <div style="font-family: monospace; color: #334155; font-size: 13px;">STK: <%= p.accountNo %></div>
+                <div style="font-size: 12px; color: #64748b;">Chủ TK: <%= p.accountName %></div>
+              </td>
+              <td style="padding: 16px 14px; font-size: 13px; color: #64748b;">
+                <%= new Date(p.createdAt).toLocaleString('vi-VN') %>
+              </td>
+              <td style="padding: 16px 14px;">
+                <% if (p.status === 'PAID') { %>
+                  <span style="background: #dcfce7; color: #166534; font-size: 12px; font-weight: 700; padding: 4px 12px; border-radius: 20px;">✓ Đã chuyển khoản</span>
+                <% } else if (p.status === 'PENDING') { %>
+                  <span style="background: #fef3c7; color: #92400e; font-size: 12px; font-weight: 700; padding: 4px 12px; border-radius: 20px;">Đang chờ duyệt</span>
+                <% } else { %>
+                  <span style="background: #fee2e2; color: #991b1b; font-size: 12px; font-weight: 700; padding: 4px 12px; border-radius: 20px;">Đã từ chối</span>
+                <% } %>
+                <% if (p.adminNote) { %>
+                  <div style="font-size: 12px; color: #64748b; margin-top: 6px; max-width: 240px;">Ghi chú: <%= p.adminNote %></div>
+                <% } %>
+                <% if (p.processedAt) { %>
+                  <div style="font-size: 11px; color: #94a3b8; margin-top: 2px;">
+                    Xử lý: <%= new Date(p.processedAt).toLocaleString('vi-VN') %> <%= p.processedBy ? 'bởi ' + p.processedBy.fullName : '' %>
+                  </div>
+                <% } %>
+              </td>
+              <td style="padding: 16px 14px; text-align: right;">
+                <% if (p.status === 'PENDING') { %>
+                  <div style="display: flex; flex-direction: column; gap: 8px; align-items: flex-end;">
+                    <form action="/admin/payouts/<%= p._id %>/approve" method="POST" style="display: flex; gap: 6px; align-items: center;" onsubmit="return confirm('Xác nhận đã chuyển <%= p.amount.toLocaleString('vi-VN') %>đ cho <%= p.accountName %>?')">
+                      <input type="text" name="adminNote" placeholder="Mã GD / ghi chú (tùy chọn)" style="padding: 6px 10px; border: 1px solid #cbd5e1; border-radius: 10px; font-size: 12px; width: 170px;">
+                      <button type="submit" style="background: #107070; color: #fff; border: none; border-radius: 20px; padding: 7px 14px; font-size: 12.5px; font-weight: 700; cursor: pointer; white-space: nowrap;">
+                        ✓ Duyệt & Đã chuyển
+                      </button>
+                    </form>
+                    <form action="/admin/payouts/<%= p._id %>/reject" method="POST" style="display: flex; gap: 6px; align-items: center;" onsubmit="return confirm('Từ chối lệnh rút tiền này và hoàn tiền về ví khả dụng của Seller?')">
+                      <input type="text" name="adminNote" placeholder="Lý do từ chối..." style="padding: 6px 10px; border: 1px solid #fecaca; border-radius: 10px; font-size: 12px; width: 170px;">
+                      <button type="submit" style="background: #fff1f2; color: #be123c; border: 1px solid #fecdd3; border-radius: 20px; padding: 7px 14px; font-size: 12.5px; font-weight: 700; cursor: pointer; white-space: nowrap;">
+                        Từ chối
+                      </button>
+                    </form>
+                  </div>
+                <% } else { %>
+                  <span style="font-size: 12.5px; color: #94a3b8; font-weight: 600;">Đã xử lý</span>
+                <% } %>
+              </td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+  <% } else { %>
+    <div style="text-align: center; padding: 48px 20px; color: #64748b;">
+      Chưa có yêu cầu rút tiền nào trong mục này.
+    </div>
+  <% } %>
+</div>

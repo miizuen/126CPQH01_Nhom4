@@ -28,12 +28,18 @@
                   </div>
                 </td>
                 <td style="padding: 16px 0; font-size: 14px; font-weight: 600;"><%= item.price ? item.price.toLocaleString('vi-VN') : 0 %>đ</td>
-                <td style="padding: 16px 0; text-align: center; font-size: 14px; font-weight: 700;"><%= item.quantity %></td>
+                <td style="padding: 16px 0; text-align: center; font-size: 14px; font-weight: 700;">
+                  <div style="display: inline-flex; align-items: center; border: 1px solid var(--gray-200); border-radius: 20px; overflow: hidden;">
+                    <button type="button" onclick="updateCartQty('<%= item._id %>', <%= (item.quantity || 1) - 1 %>)" style="border: none; background: #f8fafc; padding: 4px 10px; cursor: pointer; font-weight: 700;">−</button>
+                    <span style="padding: 4px 12px; font-size: 13.5px;"><%= item.quantity %></span>
+                    <button type="button" onclick="updateCartQty('<%= item._id %>', <%= (item.quantity || 1) + 1 %>)" style="border: none; background: #f8fafc; padding: 4px 10px; cursor: pointer; font-weight: 700;">+</button>
+                  </div>
+                </td>
                 <td style="padding: 16px 0; text-align: right; font-size: 14px; font-weight: 700; color: var(--primary-dark);"><%= itemTotal.toLocaleString('vi-VN') %>đ</td>
                 <td style="padding: 16px 0; text-align: right;">
                   <form action="/cart/remove" method="POST" style="margin: 0;">
                     <input type="hidden" name="itemId" value="<%= item._id %>">
-                    <button type="submit" style="background: none; border: none; color: var(--danger); cursor: pointer; font-size: 16px;">🗑️</button>
+                    <button type="submit" style="background: none; border: none; color: var(--danger); cursor: pointer; font-size: 13px; font-weight: 600;">Xóa</button>
                   </form>
                 </td>
               </tr>
@@ -51,14 +57,43 @@
           <strong><%= subtotal.toLocaleString('vi-VN') %>đ</strong>
         </div>
 
-        <div style="display: flex; justify-content: space-between; margin-bottom: 16px; font-size: 14px;">
-          <span>Phí vận chuyển dự kiến:</span>
-          <strong>30.000đ</strong>
+        <%
+          const firstVariant = (cart.items && cart.items[0] && cart.items[0].variantName) ? cart.items[0].variantName : '';
+          let shipNote = '30.000đ';
+          let estShip = 30000;
+          if (firstVariant.includes('Cơ Bản')) {
+            shipNote = 'Freeship 3km đầu (vượt: 5.000đ/km)';
+            estShip = 0;
+          } else if (firstVariant.includes('Gia Đình')) {
+            shipNote = 'Freeship 5km đầu (vượt: 5.000đ/km)';
+            estShip = 0;
+          } else if (firstVariant.includes('Cao Cấp')) {
+            shipNote = 'Freeship 10km đầu (vượt: 5.000đ/km)';
+            estShip = 0;
+          }
+        %>
+        <div style="display: flex; justify-content: space-between; margin-bottom: 16px; font-size: 14px; gap: 12px;">
+          <span>Phí vận chuyển:</span>
+          <strong style="text-align: right; color: #166534;"><%= shipNote %></strong>
         </div>
 
+        <!-- Mã giảm giá -->
+        <div style="margin-bottom: 16px; display: flex; gap: 8px;">
+          <input type="text" id="couponCodeInput" value="<%= (cart.appliedCoupon && cart.appliedCoupon.code) ? cart.appliedCoupon.code : '' %>" placeholder="Nhập mã giảm giá..." style="flex: 1; padding: 9px 12px; border: 1px solid var(--gray-200); border-radius: 8px; font-size: 13.5px;">
+          <button type="button" onclick="applyCoupon()" class="btn btn-outline btn-sm" style="white-space: nowrap;">Áp dụng</button>
+        </div>
+
+        <% const discountAmt = (cart.appliedCoupon && cart.appliedCoupon.discount) ? cart.appliedCoupon.discount : 0; %>
+        <% if (discountAmt > 0) { %>
+          <div style="display: flex; justify-content: space-between; margin-bottom: 12px; font-size: 14px; color: #166534;">
+            <span>Giảm giá (<%= cart.appliedCoupon.code %>):</span>
+            <strong>-<%= discountAmt.toLocaleString('vi-VN') %>đ</strong>
+          </div>
+        <% } %>
+
         <div style="border-top: 1.5px dashed var(--gray-200); padding-top: 16px; margin-bottom: 24px; display: flex; justify-content: space-between; align-items: baseline;">
-          <span style="font-size: 16px; font-weight: 700; color: var(--dark);">Tổng thanh toán:</span>
-          <span style="font-size: 24px; font-weight: 800; color: var(--primary-dark);"><%= (subtotal + 30000).toLocaleString('vi-VN') %>đ</span>
+          <span style="font-size: 16px; font-weight: 700; color: var(--dark);">Tạm tính:</span>
+          <span style="font-size: 24px; font-weight: 800; color: var(--primary-dark);"><%= (Math.max(0, subtotal - discountAmt) + estShip).toLocaleString('vi-VN') %>đ</span>
         </div>
 
         <a href="/checkout" class="btn btn-primary btn-lg" style="width: 100%; border-radius: var(--radius-sm); text-align: center;">
@@ -72,10 +107,44 @@
     </div>
   <% } else { %>
     <div style="text-align: center; padding: 80px 20px; background: var(--white); border-radius: var(--radius-md); border: 1px solid var(--gray-200);">
-      <div style="font-size: 56px; margin-bottom: 16px;">🛒</div>
+      <div style="font-size: 56px; margin-bottom: 16px;"></div>
       <h3 style="font-size: 20px; color: var(--dark); margin-bottom: 8px;">Giỏ hàng của bạn đang trống</h3>
       <p style="color: var(--gray-500); font-size: 14px; margin-bottom: 24px;">Hãy khám phá các loại rau củ quả tươi sạch thơm ngon tại ORGO!</p>
       <a href="/shop" class="btn btn-primary btn-lg">Khám phá cửa hàng ngay</a>
     </div>
   <% } %>
 </div>
+
+<script>
+  async function updateCartQty(itemId, quantity) {
+    try {
+      const res = await fetch('/cart/update/' + itemId, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ quantity })
+      });
+      const data = await res.json();
+      if (data.success) location.reload();
+      else alert(data.message || 'Không thể cập nhật số lượng');
+    } catch {
+      alert('Lỗi cập nhật giỏ hàng');
+    }
+  }
+
+  async function applyCoupon() {
+    const code = document.getElementById('couponCodeInput')?.value?.trim();
+    if (!code) return alert('Vui lòng nhập mã giảm giá');
+    try {
+      const res = await fetch('/cart/apply-coupon', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ code })
+      });
+      const data = await res.json();
+      alert(data.message || (data.success ? 'Áp dụng thành công' : 'Mã không hợp lệ'));
+      if (data.success) location.reload();
+    } catch {
+      alert('Không thể áp dụng mã giảm giá');
+    }
+  }
+</script>

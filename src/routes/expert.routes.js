@@ -5,11 +5,7 @@ const Article = require('../models/Article');
 const Expert = require('../models/Expert');
 
 // ─── Middleware: Yêu cầu EXPERT hoặc ADMIN ──────────────────────────────────
-router.use(authenticate, (req, res, next) => {
-  if (['EXPERT', 'ADMIN'].includes(req.user.role)) return next();
-  req.flash('error', 'Chỉ Chuyên gia mới có quyền truy cập');
-  res.redirect('/');
-});
+router.use(authenticate, requireRole('EXPERT', 'ADMIN'));
 
 // ─── GET /expert: Danh sách bài viết ─────────────────────────────────────────
 router.get('/', async (req, res) => {
@@ -71,7 +67,7 @@ router.post('/new', async (req, res) => {
       publishedAt: new Date()
     });
 
-    req.flash('success', 'Xuất bản bài viết kiến thức thành công! 🌿');
+    req.flash('success', 'Xuất bản bài viết kiến thức thành công! ');
     res.redirect('/expert');
   } catch (err) {
     console.error(err);

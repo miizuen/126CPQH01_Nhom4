@@ -9,7 +9,7 @@ const generateOTP = () => String(Math.floor(100000 + Math.random() * 900000));
 
 // ─── GET /auth/register ───────────────────────────────────────────────────────
 exports.getRegister = (req, res) => {
-  if (req.user) return res.redirect('/');
+  if (req.user || req.session?.user) return res.redirect('/');
   res.render('pages/auth/register', {
     layout: 'layouts/auth',
     title: 'Đăng ký – ORGO'
@@ -109,8 +109,9 @@ exports.postVerifyOTP = async (req, res) => {
     // Auto login
     const token = generateToken(user._id);
     setTokenCookie(res, token);
+    req.session.user = { _id: user._id, role: user.role, fullName: user.fullName };
 
-    req.flash('success', 'Chào mừng đến với ORGO! 🌿');
+    req.flash('success', 'Chào mừng đến với ORGO!');
     res.redirect('/');
   } catch (err) {
     console.error(err);
@@ -121,27 +122,49 @@ exports.postVerifyOTP = async (req, res) => {
 
 // ─── POST /auth/resend-otp ────────────────────────────────────────────────────
 exports.resendOTP = async (req, res) => {
+  const wantsJson = req.xhr || (req.headers.accept && req.headers.accept.includes('application/json') && !req.headers.accept.includes('text/html'));
   try {
     const email = req.session.pendingEmail;
-    if (!email) return res.json({ success: false, message: 'Phiên hết hạn' });
+    if (!email) {
+      if (wantsJson) return res.json({ success: false, message: 'Phiên hết hạn' });
+      req.flash('error', 'Phiên hết hạn, vui lòng đăng ký lại');
+      return res.redirect('/auth/register');
+    }
 
     const user = await User.findOne({ email });
-    if (!user) return res.json({ success: false, message: 'Không tìm thấy tài khoản' });
+    if (!user) {
+      if (wantsJson) return res.json({ success: false, message: 'Không tìm thấy tài khoản' });
+      req.flash('error', 'Không tìm thấy tài khoản');
+      return res.redirect('/auth/register');
+    }
 
     const otp = generateOTP();
     await OTP.deleteMany({ email, type: 'REGISTER' });
     await OTP.create({ email, otp, type: 'REGISTER' });
     await sendOTPEmail(email, otp, user.fullName);
 
-    res.json({ success: true, message: 'OTP đã được gửi lại!' });
+    if (wantsJson) return res.json({ success: true, message: 'OTP đã được gửi lại!' });
+    req.flash('success', 'Mã OTP mới đã được gửi đến email của bạn!');
+    return res.redirect('/auth/verify-otp');
   } catch (err) {
-    res.json({ success: false, message: 'Lỗi gửi OTP' });
+    if (wantsJson) return res.json({ success: false, message: 'Lỗi gửi OTP' });
+    req.flash('error', 'Không thể gửi lại mã OTP lúc này');
+    return res.redirect('/auth/verify-otp');
   }
 };
 
 // ─── GET /auth/login ──────────────────────────────────────────────────────────
 exports.getLogin = (req, res) => {
-  if (req.user) return res.redirect('/');
+  const currentUser = req.user || req.session?.user;
+  if (currentUser) {
+    const redirectMap = {
+      ADMIN: '/admin',
+      SELLER: '/seller/dashboard',
+      EXPERT: '/expert',
+      USER: '/'
+    };
+    return res.redirect(redirectMap[currentUser.role] || '/');
+  }
   res.render('pages/auth/login', {
     layout: 'layouts/auth',
     title: 'Đăng nhập – ORGO'
@@ -188,7 +211,7 @@ exports.postLogin = async (req, res) => {
     };
     delete req.session.returnTo;
 
-    req.flash('success', `Chào mừng trở lại, ${user.fullName}! 🌿`);
+    req.flash('success', `Chào mừng trở lại, ${user.fullName}! `);
     res.redirect(redirectMap[user.role] || '/');
   } catch (err) {
     console.error(err);
@@ -200,8 +223,9 @@ exports.postLogin = async (req, res) => {
 // ─── POST /auth/logout ────────────────────────────────────────────────────────
 exports.logout = (req, res) => {
   clearTokenCookie(res);
-  req.session.destroy();
-  res.redirect('/auth/login');
+  req.session.destroy(() => {
+    res.redirect('/auth/login');
+  });
 };
 
 // ─── GET /auth/forgot-password ───────────────────────────────────────────────
