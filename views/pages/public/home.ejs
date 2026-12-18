@@ -68,7 +68,7 @@
     </div>
 
     <!-- Grid sản phẩm ưu đãi Flash Sale -->
-    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 24px;">
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 24px;">
       <% const deals=(typeof featuredProducts !=='undefined' && featuredProducts.length) ? featuredProducts.slice(0, 4)
         : []; if (deals.length) { deals.forEach((p, idx)=> {
         const discountPercent = [25, 20, 18, 30][idx % 4];
@@ -125,7 +125,7 @@
 <!-- ─── 3. HAI BANNER ĐÔI (DUAL STORY BANNERS) ────────────────────────────── -->
 <section style="padding: 50px 0;">
   <div class="container">
-    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 24px;">
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 24px;">
 
       <!-- Banner 1: Nông sản tươi mỗi sáng (Dark) -->
       <a href="/shop"
@@ -222,7 +222,7 @@
 
     <!-- Product Grid -->
     <div id="homeProductGrid"
-      style="display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 24px;">
+      style="display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr)); gap: 24px;">
       <% const allProds=(typeof newArrivals !=='undefined' && newArrivals.length) ? newArrivals : featuredProducts; if
         (allProds && allProds.length) { allProds.forEach(p=> {
         %>
@@ -300,7 +300,7 @@
     </div>
 
     <div
-      style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 24px; padding: 0 40px;">
+      style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 24px; padding: 0 40px;">
 
       <!-- Gói 1: Cơ bản -->
       <div class="lf-plan-card">
@@ -317,10 +317,10 @@
           <li><span>✓</span> Giao định kỳ 1 lần / tuần</li>
           <li><span>✓</span> Freeship 3km đầu (vượt: 5.000đ/km)</li>
         </ul>
-        <a href="/cart/add-combo/basic" class="btn"
+        <form method="POST" action="/cart/add-combo/basic" onsubmit="return !document.getElementById('headerCartBadge')?.offsetWidth || confirm('Gói combo sẽ thay thế giỏ hàng hiện tại. Tiếp tục?')"><button type="submit" class="btn"
           style="background: rgba(255,255,255,0.15); color: #fff; font-weight: 700; padding: 12px; border-radius: 30px; text-decoration: none; text-align: center; margin-top: auto; border: 1px solid rgba(255,255,255,0.3);">
           Chọn Combo Gói Cơ Bản →
-        </a>
+        </button></form>
       </div>
 
       <!-- Gói 2: Gia đình (Best Seller) -->
@@ -338,10 +338,10 @@
           <li><span style="color: #16a34a;">✓</span> Được đổi món không thích trước 24h</li>
           <li><span style="color: #16a34a;">✓</span> Freeship 5km đầu (vượt: 5.000đ/km)</li>
         </ul>
-        <a href="/cart/add-combo/family" class="btn"
+        <form method="POST" action="/cart/add-combo/family" onsubmit="return !document.getElementById('headerCartBadge')?.offsetWidth || confirm('Gói combo sẽ thay thế giỏ hàng hiện tại. Tiếp tục?')"><button type="submit" class="btn"
           style="background: #256b40; color: #fff; font-weight: 700; padding: 13px; border-radius: 30px; text-decoration: none; text-align: center; margin-top: auto; box-shadow: 0 4px 14px rgba(37, 107, 64, 0.35);">
           Chọn Combo Gói Gia Đình →
-        </a>
+        </button></form>
       </div>
 
       <!-- Gói 3: Cao cấp -->
@@ -359,10 +359,10 @@
           <li><span>✓</span> Giao 2 lần/tuần để đảm bảo tươi mới tuyệt đối</li>
           <li><span>✓</span> Freeship 10km đầu (vượt: 5.000đ/km)</li>
         </ul>
-        <a href="/cart/add-combo/premium" class="btn"
+        <form method="POST" action="/cart/add-combo/premium" onsubmit="return !document.getElementById('headerCartBadge')?.offsetWidth || confirm('Gói combo sẽ thay thế giỏ hàng hiện tại. Tiếp tục?')"><button type="submit" class="btn"
           style="background: rgba(255,255,255,0.15); color: #fff; font-weight: 700; padding: 12px; border-radius: 30px; text-decoration: none; text-align: center; margin-top: auto; border: 1px solid rgba(255,255,255,0.3);">
           Chọn Combo Gói Cao Cấp →
-        </a>
+        </button></form>
       </div>
 
     </div>
@@ -390,7 +390,7 @@
       </p>
     </div>
 
-    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 24px;">
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr)); gap: 24px;">
 
       <div class="lf-reason-box">
         <span class="lf-reason-num">01</span>
@@ -469,7 +469,7 @@
         </a>
       </div>
 
-      <div style="display: grid; grid-template-columns: 1.2fr 1fr; gap: 32px;">
+      <div class="stack-on-mobile" style="display: grid; grid-template-columns: 1.2fr 1fr; gap: 32px;">
 
         <!-- Bài viết nổi bật lớn -->
         <% const mainArticle=latestArticles[0]; %>

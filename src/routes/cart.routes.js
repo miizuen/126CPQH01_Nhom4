@@ -1,14 +1,9 @@
 const express = require('express');
 const router = express.Router();
-const { authenticate, requireAuth, requireRole } = require('../middleware/auth.middleware');
+const { authenticate, requireAuth } = require('../middleware/auth.middleware');
 const Cart = require('../models/Cart');
 const Product = require('../models/Product');
-const Order = require('../models/Order');
 const DiscountCode = require('../models/DiscountCode');
-const ShippingAddress = require('../models/ShippingAddress');
-const { sendOrderConfirmEmail } = require('../services/mail.service');
-const Wallet = require('../models/Wallet');
-const TransactionLog = require('../models/TransactionLog');
 
 router.use(authenticate, requireAuth);
 
@@ -38,7 +33,10 @@ router.post('/add', async (req, res) => {
       return res.json({ success: false, message: 'Tài khoản Quản trị viên không thể mua hàng' });
     }
     const { productId, quantity = 1, variantId } = req.body;
-    const qty = Math.max(1, parseInt(quantity) || 1);
+    const qty = Number(quantity);
+    if (!Number.isSafeInteger(qty) || qty < 1) {
+      return res.json({ success: false, message: 'Số lượng phải là số nguyên dương' });
+    }
     const product = await Product.findOne({ _id: productId, status: 'ACTIVE' });
     if (!product) return res.json({ success: false, message: 'Sản phẩm không tồn tại' });
     if (product.stock < qty) {
@@ -50,7 +48,9 @@ router.post('/add', async (req, res) => {
     let variantName = null;
     if (variantId) {
       const variant = product.variants.id(variantId);
-      if (variant) { price = variant.price; variantName = variant.name; }
+      if (!variant) return res.json({ success: false, message: 'Phân loại sản phẩm không tồn tại' });
+      price = variant.price;
+      variantName = variant.name;
     }
 
     let cart = await Cart.findOne({ user: req.user._id });
@@ -59,19 +59,22 @@ router.post('/add', async (req, res) => {
     // Check if item already in cart
     const existIdx = cart.items.findIndex(i =>
       i.product.toString() === productId &&
-      (variantId ? i.variantId?.toString() === variantId : !i.variantId)
+      (variantId ? i.variantId?.toString() === variantId : !i.variantId && !i.variantName)
     );
 
+    const inCart = cart.items.filter(item => item.product.toString() === productId)
+      .reduce((sum, item) => sum + item.quantity, 0);
+    if (inCart + qty > product.stock) {
+      return res.json({ success: false, message: 'Tổng số lượng trong giỏ vượt tồn kho' });
+    }
+
     if (existIdx >= 0) {
-      const nextQty = cart.items[existIdx].quantity + qty;
-      if (nextQty > product.stock) {
-        return res.json({ success: false, message: `Tối đa ${product.stock} ${product.unit || 'sản phẩm'} trong kho` });
-      }
-      cart.items[existIdx].quantity = nextQty;
+      cart.items[existIdx].quantity += qty;
     } else {
       cart.items.push({ product: productId, variantId: variantId || null, variantName, price, quantity: qty });
     }
 
+    cart.appliedCoupon = undefined;
     await cart.save();
     const totalItems = cart.items.reduce((s, i) => s + i.quantity, 0);
     res.json({ success: true, message: 'Đã thêm vào giỏ hàng!', totalItems });
@@ -82,8 +85,9 @@ router.post('/add', async (req, res) => {
 });
 
 // ─── Thêm Combo Gói Rau Định Kỳ vào giỏ hàng (Reset giỏ cũ & khớp đúng giá gói) ──
-router.get('/add-combo/:tier', async (req, res) => {
+router.post('/add-combo/:tier', async (req, res) => {
   try {
+    if (req.user.role === 'ADMIN') return res.redirect('/admin');
     const tier = req.params.tier;
     const comboConfigs = {
       basic: {
@@ -95,8 +99,7 @@ router.get('/add-combo/:tier', async (req, res) => {
           { slug: 'chuoi-laba-huu-co-da-lat', qty: 1, unitPrice: 38000 },
           { slug: 'cam-sanh-huu-co-ham-yen', qty: 1, unitPrice: 49000 },
           { slug: 'bo-sap-034-tay-nguyen', qty: 1, unitPrice: 72000 } // 35+55+38+49+72 = 249.000đ
-        ],
-        fallbackLimit: 5
+        ]
       },
       family: {
         label: 'Combo Gói Gia Đình',
@@ -108,8 +111,7 @@ router.get('/add-combo/:tier', async (req, res) => {
           { slug: 'cam-sanh-huu-co-ham-yen', qty: 1, unitPrice: 49000 },
           { slug: 'xoai-cat-hoa-loc-huu-co', qty: 1, unitPrice: 85000 },
           { slug: 'dau-tay-huu-co-giong-nhat', qty: 1, unitPrice: 130000 } // 45+35+55+49+85+130 = 399.000đ
-        ],
-        fallbackLimit: 6
+        ]
       },
       premium: {
         label: 'Combo Gói Cao Cấp',
@@ -122,12 +124,11 @@ router.get('/add-combo/:tier', async (req, res) => {
           { slug: 'tao-do-huu-co-nhap-khau', qty: 1, unitPrice: 115000 },
           { slug: 'hat-hanh-nhan-say-moc', qty: 1, unitPrice: 120000 },
           { slug: 'ca-phe-hat-rang-moc-cau-dat', qty: 1, unitPrice: 160000 } // 45+35+49+75+115+120+160 = 599.000đ
-        ],
-        fallbackLimit: 7
+        ]
       }
     };
 
-    const config = comboConfigs[tier];
+    const config = Object.hasOwn(comboConfigs, tier) ? comboConfigs[tier] : null;
     if (!config) {
       req.flash('error', 'Gói combo không hợp lệ');
       return res.redirect('/');
@@ -136,32 +137,23 @@ router.get('/add-combo/:tier', async (req, res) => {
     let cart = await Cart.findOne({ user: req.user._id });
     if (!cart) cart = new Cart({ user: req.user._id, items: [] });
 
-    // Reset giỏ hàng cũ khi khách chọn gói combo mới để không bị cộng dồn nhiều gói
-    cart.items = [];
+    const products = await Product.find({
+      slug: { $in: config.items.map(item => item.slug) },
+      status: 'ACTIVE'
+    });
+    const bySlug = new Map(products.map(product => [product.slug, product]));
+    if (config.items.some(item => !bySlug.has(item.slug) || bySlug.get(item.slug).stock < item.qty)) {
+      req.flash('error', 'Gói combo đang thiếu sản phẩm. Vui lòng chọn gói khác.');
+      return res.redirect('/');
+    }
+
+    cart.items = config.items.map(item => ({
+      product: bySlug.get(item.slug)._id,
+      variantName: config.label,
+      price: item.unitPrice,
+      quantity: item.qty
+    }));
     cart.appliedCoupon = undefined;
-
-    const slugs = config.items.map(i => i.slug);
-    let products = await Product.find({ slug: { $in: slugs }, status: 'ACTIVE' });
-
-    const itemConfigMap = {};
-    config.items.forEach(i => { itemConfigMap[i.slug] = i; });
-
-    if (products.length === 0) {
-      products = await Product.find({ status: 'ACTIVE' }).limit(config.fallbackLimit);
-    }
-
-    for (const prod of products) {
-      const cfg = itemConfigMap[prod.slug];
-      const addQty = cfg ? cfg.qty : 1;
-      const itemPrice = cfg ? cfg.unitPrice : prod.price;
-      cart.items.push({
-        product: prod._id,
-        variantId: null,
-        variantName: config.label,
-        price: itemPrice,
-        quantity: addQty
-      });
-    }
 
     await cart.save();
     req.flash('success', `Đã chọn ${config.label} (${config.targetTotal.toLocaleString('vi-VN')}đ) vào giỏ hàng!`);
@@ -183,12 +175,24 @@ router.put('/update/:itemId', async (req, res) => {
     const item = cart.items.id(req.params.itemId);
     if (!item) return res.json({ success: false, message: 'Sản phẩm không có trong giỏ' });
 
-    if (parseInt(quantity) <= 0) {
+    const qty = Number(quantity);
+    if (!Number.isSafeInteger(qty) || qty < 0 || quantity === null || quantity === '') {
+      return res.json({ success: false, message: 'Số lượng không hợp lệ' });
+    }
+    if (qty === 0) {
       item.deleteOne();
     } else {
-      item.quantity = parseInt(quantity);
+      const product = await Product.findOne({ _id: item.product, status: 'ACTIVE' }).select('stock');
+      const otherQuantity = cart.items
+        .filter(line => line !== item && line.product.equals(item.product))
+        .reduce((sum, line) => sum + line.quantity, 0);
+      if (!product || otherQuantity + qty > product.stock) {
+        return res.json({ success: false, message: 'Số lượng vượt tồn kho hoặc sản phẩm đã ngừng bán' });
+      }
+      item.quantity = qty;
     }
 
+    cart.appliedCoupon = undefined;
     await cart.save();
     const total = cart.items.reduce((s, i) => s + i.price * i.quantity, 0);
     const totalItems = cart.items.reduce((s, i) => s + i.quantity, 0);
@@ -205,6 +209,7 @@ router.post('/remove', async (req, res) => {
     const cart = await Cart.findOne({ user: req.user._id });
     if (cart && itemId) {
       cart.items.id(itemId)?.deleteOne();
+      cart.appliedCoupon = undefined;
       await cart.save();
       req.flash('success', 'Đã xóa sản phẩm khỏi giỏ hàng');
     }
@@ -222,6 +227,7 @@ router.delete('/remove/:itemId', async (req, res) => {
     const cart = await Cart.findOne({ user: req.user._id });
     if (!cart) return res.json({ success: false });
     cart.items.id(req.params.itemId)?.deleteOne();
+    cart.appliedCoupon = undefined;
     await cart.save();
     const totalItems = cart.items.reduce((s, i) => s + i.quantity, 0);
     res.json({ success: true, totalItems });
@@ -234,7 +240,7 @@ router.delete('/remove/:itemId', async (req, res) => {
 router.post('/apply-coupon', async (req, res) => {
   try {
     const { code } = req.body;
-    if (!code || !code.trim()) {
+    if (typeof code !== 'string' || !code.trim()) {
       return res.json({ success: false, message: 'Vui lòng nhập mã giảm giá' });
     }
     const cart = await Cart.findOne({ user: req.user._id }).populate('items.product');
@@ -264,6 +270,7 @@ router.post('/apply-coupon', async (req, res) => {
       discount = coupon.value;
     }
 
+    discount = Math.max(0, Math.min(discount, subtotal));
     cart.appliedCoupon = { code: coupon.code, discount };
     await cart.save();
 

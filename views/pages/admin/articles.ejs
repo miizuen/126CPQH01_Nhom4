@@ -1,0 +1,60 @@
+<header class="admin-articles-heading">
+  <div>
+    <h1>Quản lý bài viết</h1>
+    <p><%= total.toLocaleString('vi-VN') %> bài viết trên ORGO</p>
+  </div>
+  <a href="/admin/articles/new" class="btn btn-primary">Soạn bài mới</a>
+</header>
+
+<% const categories = { BLOG: 'Cẩm nang', RECIPE: 'Công thức', FAQ: 'Hỏi đáp', NEWS: 'Tin tức' };
+   const statuses = { DRAFT: 'Bản nháp', PENDING_REVIEW: 'Chờ duyệt', PUBLISHED: 'Đã xuất bản', REJECTED: 'Đã từ chối' }; %>
+
+<section class="admin-articles-panel" aria-label="Danh sách bài viết">
+  <% if (articles.length) { %>
+    <div class="admin-articles-scroll" tabindex="0" role="region" aria-label="Bảng bài viết">
+      <table class="admin-articles-table">
+        <thead>
+          <tr>
+            <th scope="col">Bài viết</th>
+            <th scope="col">Tác giả</th>
+            <th scope="col">Trạng thái</th>
+            <th scope="col">Ngày xuất bản</th>
+            <th scope="col">Lượt đọc</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% articles.forEach(article => { %>
+            <tr>
+              <td>
+                <% if (article.status === 'PUBLISHED') { %>
+                  <a class="admin-article-title" href="/blog/<%= article.slug %>"><%= article.title %></a>
+                <% } else { %>
+                  <strong><%= article.title %></strong>
+                <% } %>
+                <small><%= categories[article.category] || article.category %></small>
+              </td>
+              <td><%= article.expert?.displayName || 'Chưa rõ tác giả' %></td>
+              <td>
+                <span class="admin-article-status<%= article.status === 'PUBLISHED' ? ' is-published' : '' %>">
+                  <%= statuses[article.status] || 'Chưa rõ' %>
+                </span>
+              </td>
+              <td><%= article.publishedAt ? article.publishedAt.toLocaleDateString('vi-VN') : '—' %></td>
+              <td><%= (article.viewCount || 0).toLocaleString('vi-VN') %></td>
+            </tr>
+          <% }); %>
+        </tbody>
+      </table>
+    </div>
+  <% } else { %>
+    <p class="admin-articles-empty">Chưa có bài viết nào.</p>
+  <% } %>
+</section>
+
+<% if (totalPages > 1) { %>
+  <nav class="admin-articles-pagination" aria-label="Phân trang bài viết">
+    <% if (page > 1) { %><a class="btn btn-outline btn-sm" href="/admin/articles?page=<%= page - 1 %>">Trang trước</a><% } %>
+    <span>Trang <%= page %> / <%= totalPages %></span>
+    <% if (page < totalPages) { %><a class="btn btn-outline btn-sm" href="/admin/articles?page=<%= page + 1 %>">Trang sau</a><% } %>
+  </nav>
+<% } %>

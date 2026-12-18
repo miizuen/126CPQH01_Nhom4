@@ -1,15 +1,16 @@
+const { randomInt } = require('crypto');
 const User = require('../models/User');
 const OTP = require('../models/OTP');
 const Wallet = require('../models/Wallet');
-const { sendOTPEmail, sendResetPasswordEmail } = require('../services/mail.service');
+const { mailConfigured, sendOTPEmail, sendResetPasswordEmail } = require('../services/mail.service');
 const { generateToken, generateResetToken, setTokenCookie, clearTokenCookie, verifyToken } = require('../utils/jwt.utils');
 
 // Helper: generate 6-digit OTP
-const generateOTP = () => String(Math.floor(100000 + Math.random() * 900000));
+const generateOTP = () => String(randomInt(100000, 1000000));
 
 // ─── GET /auth/register ───────────────────────────────────────────────────────
 exports.getRegister = (req, res) => {
-  if (req.user || req.session?.user) return res.redirect('/');
+  if (req.user) return res.redirect('/');
   res.render('pages/auth/register', {
     layout: 'layouts/auth',
     title: 'Đăng ký – ORGO'
@@ -86,7 +87,13 @@ exports.postVerifyOTP = async (req, res) => {
       return res.redirect('/auth/register');
     }
 
-    const otpRecord = await OTP.findOne({ email, otp, type: 'REGISTER' });
+    if (typeof otp !== 'string' || !/^\d{6}$/.test(otp)) {
+      req.flash('error', 'OTP không hợp lệ');
+      return res.redirect('/auth/verify-otp');
+    }
+    const otpRecord = await OTP.findOneAndDelete({
+      email, otp, type: 'REGISTER', createdAt: { $gt: new Date(Date.now() - 5 * 60 * 1000) }
+    });
     if (!otpRecord) {
       req.flash('error', 'OTP không đúng hoặc đã hết hạn');
       return res.redirect('/auth/verify-otp');
@@ -94,16 +101,13 @@ exports.postVerifyOTP = async (req, res) => {
 
     // Activate user
     const user = await User.findOneAndUpdate(
-      { email },
+      { email, status: 'PENDING' },
       { status: 'ACTIVE' },
       { new: true }
     );
 
-    // Create wallet for user
-    await Wallet.create({ user: user._id });
-
-    // Delete OTP
-    await OTP.deleteMany({ email, type: 'REGISTER' });
+    if (!user) return res.redirect('/auth/login');
+    await Wallet.updateOne({ user: user._id }, { $setOnInsert: { user: user._id } }, { upsert: true });
     delete req.session.pendingEmail;
 
     // Auto login
@@ -155,7 +159,7 @@ exports.resendOTP = async (req, res) => {
 
 // ─── GET /auth/login ──────────────────────────────────────────────────────────
 exports.getLogin = (req, res) => {
-  const currentUser = req.user || req.session?.user;
+  const currentUser = req.user;
   if (currentUser) {
     const redirectMap = {
       ADMIN: '/admin',
@@ -229,27 +233,47 @@ exports.logout = (req, res) => {
 };
 
 // ─── GET /auth/forgot-password ───────────────────────────────────────────────
+function getRecoveryUrl() {
+  if (!mailConfigured) return null;
+  try {
+    const url = new URL('/auth/reset-password', process.env.APP_URL);
+    return ['http:', 'https:'].includes(url.protocol) ? url : null;
+  } catch {
+    return null;
+  }
+}
+
 exports.getForgotPassword = (req, res) => {
   res.render('pages/auth/forgot-password', {
     layout: 'layouts/auth',
-    title: 'Quên mật khẩu – ORGO'
+    title: 'Quên mật khẩu – ORGO',
+    recoveryAvailable: Boolean(getRecoveryUrl())
   });
 };
 
 // ─── POST /auth/forgot-password ──────────────────────────────────────────────
 exports.postForgotPassword = async (req, res) => {
+  const resetUrl = getRecoveryUrl();
+  if (!resetUrl) return res.redirect('/auth/forgot-password');
+
+  const email = typeof req.body.email === 'string' ? req.body.email.trim().toLowerCase() : '';
+  if (!/^\S+@\S+\.\S+$/.test(email)) {
+    req.flash('error', 'Vui lòng nhập địa chỉ email hợp lệ');
+    return res.redirect('/auth/forgot-password');
+  }
+
   try {
-    const { email } = req.body;
     const user = await User.findOne({ email, status: 'ACTIVE' });
 
     // Luôn báo thành công để tránh lộ email
     if (user) {
-      const resetToken = generateResetToken(user._id);
-      const resetLink = `${process.env.APP_URL}/auth/reset-password?token=${resetToken}`;
-      await sendResetPasswordEmail(email, user.fullName, resetLink);
+      resetUrl.searchParams.set('token', generateResetToken(user._id));
+      await sendResetPasswordEmail(user.email, user.fullName, resetUrl.href).catch(err => {
+        console.error('Không gửi được email khôi phục:', err.code || 'SMTP_ERROR', err.responseCode || '');
+      });
     }
 
-    req.flash('success', 'Nếu email tồn tại, link đặt lại mật khẩu đã được gửi!');
+    req.flash('success', 'Nếu địa chỉ email gắn với một tài khoản đang hoạt động, bạn sẽ nhận được hướng dẫn đặt lại mật khẩu.');
     res.redirect('/auth/forgot-password');
   } catch (err) {
     console.error(err);
@@ -263,7 +287,7 @@ exports.getResetPassword = (req, res) => {
   const { token } = req.query;
   if (!token) return res.redirect('/auth/forgot-password');
   try {
-    verifyToken(token);
+    if (verifyToken(token).purpose !== 'reset') throw new Error('Invalid reset token');
     res.render('pages/auth/reset-password', {
       layout: 'layouts/auth',
       title: 'Đặt lại mật khẩu – ORGO',
@@ -279,7 +303,9 @@ exports.getResetPassword = (req, res) => {
 exports.postResetPassword = async (req, res) => {
   try {
     const { token, password, confirmPassword } = req.body;
-    if (password !== confirmPassword) {
+    const decoded = verifyToken(token);
+    if (decoded.purpose !== 'reset') throw new Error('Invalid reset token');
+    if (typeof password !== 'string' || password !== confirmPassword) {
       req.flash('error', 'Mật khẩu xác nhận không khớp');
       return res.redirect(`/auth/reset-password?token=${token}`);
     }
@@ -288,8 +314,7 @@ exports.postResetPassword = async (req, res) => {
       return res.redirect(`/auth/reset-password?token=${token}`);
     }
 
-    const decoded = verifyToken(token);
-    const user = await User.findById(decoded.id);
+    const user = await User.findOne({ _id: decoded.id, status: 'ACTIVE' });
     if (!user) {
       req.flash('error', 'Không tìm thấy tài khoản');
       return res.redirect('/auth/forgot-password');

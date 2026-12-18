@@ -272,15 +272,21 @@
     /* ─── MAIN CONTENT CONTAINER ───────────────────────────────────────── */
     .seller-content {
       padding: 36px 40px;
+      min-width: 0;
       max-width: 1320px;
       margin: 0 auto;
       width: 100%;
     }
 
     /* Responsive */
+    @media (max-width: 540px) {
+      .seller-header { flex-wrap: wrap; gap: 12px; }
+      .seller-header-actions { flex-wrap: wrap; }
+    }
+
     @media (max-width: 992px) {
       .seller-layout {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr);
       }
       .seller-sidebar {
         border-right: none;

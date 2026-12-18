@@ -6,9 +6,11 @@ const Order = require('../models/Order');
 const Product = require('../models/Product');
 const Seller = require('../models/Seller');
 const Expert = require('../models/Expert');
+const Article = require('../models/Article');
 const Wallet = require('../models/Wallet');
 const PayoutRequest = require('../models/PayoutRequest');
 const TransactionLog = require('../models/TransactionLog');
+const { getNewArticle, createArticle } = require('../controllers/article.controller');
 
 // ─── Middleware: Chỉ ADMIN mới vào được ──────────────────────────────────────
 router.use(authenticate, requireRole('ADMIN'));
@@ -89,6 +91,36 @@ router.get('/', async (req, res) => {
     res.status(500).render('pages/error/500', { layout: 'layouts/admin', message: 'Lỗi tải trang quản trị' });
   }
 });
+
+router.get('/articles', async (req, res, next) => {
+  try {
+    const pageSize = 20;
+    const total = await Article.countDocuments();
+    const totalPages = Math.max(1, Math.ceil(total / pageSize));
+    const requestedPage = Number(req.query.page);
+    const page = Number.isSafeInteger(requestedPage) && requestedPage > 0
+      ? Math.min(requestedPage, totalPages)
+      : 1;
+    const articles = await Article.find()
+      .select('title slug expert category status viewCount publishedAt updatedAt')
+      .populate('expert', 'displayName')
+      .sort({ updatedAt: -1, _id: -1 })
+      .skip((page - 1) * pageSize)
+      .limit(pageSize)
+      .lean();
+
+    res.render('pages/admin/articles', {
+      layout: 'layouts/admin',
+      title: 'Quản lý bài viết', articles, total, page, totalPages
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.route('/articles/new')
+  .get(getNewArticle)
+  .post(createArticle);
 
 // ─── GET /admin/payouts: Duyệt yêu cầu rút tiền Seller ───────────────────────
 router.get('/payouts', async (req, res) => {

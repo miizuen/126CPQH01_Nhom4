@@ -1,4 +1,5 @@
 const mongoose = require('mongoose');
+const { randomBytes } = require('crypto');
 
 const orderItemSchema = new mongoose.Schema({
   product: { type: mongoose.Schema.Types.ObjectId, ref: 'Product' },
@@ -14,6 +15,7 @@ const orderItemSchema = new mongoose.Schema({
 
 const orderSchema = new mongoose.Schema({
   orderCode: { type: String, unique: true },  // ORD-XXXXXX
+  checkoutCart: { type: mongoose.Schema.Types.ObjectId, unique: true, sparse: true },
   user: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
   items: [orderItemSchema],
   // Shipping info snapshot
@@ -23,7 +25,8 @@ const orderSchema = new mongoose.Schema({
     province: String,
     district: String,
     ward: String,
-    address: String
+    address: String,
+    notes: String
   },
   // Pricing
   subtotal: { type: Number, required: true },
@@ -63,16 +66,11 @@ const orderSchema = new mongoose.Schema({
 }, { timestamps: true });
 
 // Auto generate orderCode
-orderSchema.pre('save', async function(next) {
-  if (!this.orderCode) {
-    const count = await mongoose.model('Order').countDocuments();
-    this.orderCode = 'ORD-' + String(count + 1).padStart(6, '0');
-  }
-  next();
+orderSchema.pre('validate', function() {
+  if (!this.orderCode) this.orderCode = 'ORD-' + randomBytes(6).toString('hex').toUpperCase();
 });
 
 orderSchema.index({ user: 1, status: 1 });
-orderSchema.index({ orderCode: 1 });
 orderSchema.index({ createdAt: -1 });
 
 module.exports = mongoose.model('Order', orderSchema);

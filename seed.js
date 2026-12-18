@@ -8,6 +8,7 @@ const Product = require('./src/models/Product');
 const Seller = require('./src/models/Seller');
 const Expert = require('./src/models/Expert');
 const Article = require('./src/models/Article');
+const sampleArticleCopy = require('./src/data/sample-article-copy');
 const DiscountCode = require('./src/models/DiscountCode');
 
 async function seed() {
@@ -336,7 +337,8 @@ async function seed() {
       isOrganic: true
     }));
 
-    await Product.insertMany(productsToInsert);
+    const insertedProducts = await Product.insertMany(productsToInsert);
+    const productIdsBySlug = new Map(insertedProducts.map(product => [product.slug, product._id]));
     console.log(`✅ Đã thêm ${products.length} sản phẩm hữu cơ mẫu...`);
 
     // 5. Tạo bài viết cẩm nang
@@ -346,9 +348,10 @@ async function seed() {
         slug: 'cach-nhan-biet-rau-cu-huu-co',
         expert: expert._id,
         category: 'BLOG',
+        linkedProducts: ['cai-bo-xoi-huu-co', 'cai-kale-huu-co-da-lat', 'xa-lach-thuy-tinh-huu-co']
+          .map(slug => productIdsBySlug.get(slug)),
         thumbnail: 'https://images.unsplash.com/photo-1540420773420-3366772f4999?auto=format&fit=crop&w=600&q=80',
-        summary: 'Rau hữu cơ thường có màu xanh tự nhiên, lá dày và thân chắc, không xanh mướt bất thường như rau kích thích tăng trưởng.',
-        content: 'Nhiều người tiêu dùng thường lầm tưởng rau đẹp, bóng mượt là rau sạch.\n1. Thân lá dày, màu xanh hơi vàng nhạt tự nhiên chứ không xanh đen bóng bẩy.\n2. Vị ngọt đậm đà, mùi thơm đặc trưng rõ rệt khi nấu.\n3. Bảo quản trong tủ lạnh lâu hơn rau thông thường mà không bị úng nhũn nhanh.',
+        ...sampleArticleCopy['cach-nhan-biet-rau-cu-huu-co'],
         status: 'PUBLISHED',
         publishedAt: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000)
       },
@@ -357,9 +360,10 @@ async function seed() {
         slug: '5-loi-ich-thuc-pham-huu-co',
         expert: expert._id,
         category: 'BLOG',
+        linkedProducts: ['cam-sanh-huu-co-ham-yen', 'tao-do-huu-co-nhap-khau', 'hat-hanh-nhan-say-moc']
+          .map(slug => productIdsBySlug.get(slug)),
         thumbnail: 'https://images.unsplash.com/photo-1498837167922-ddd27525d352?auto=format&fit=crop&w=600&q=80',
-        summary: 'Thực phẩm hữu cơ không chỉ an toàn hơn mà còn giàu dưỡng chất hơn, giúp tăng cường miễn dịch và bảo vệ sức khỏe lâu dài.',
-        content: 'Thực phẩm hữu cơ mang lại lợi ích vượt trội:\n1. Không tồn dư thuốc trừ sâu – Giảm nguy cơ nhiễm độc mãn tính.\n2. Giàu chất chống oxy hóa hơn 20-40% – Polyphenol, flavonoid giúp chống lão hóa.\n3. Tốt cho hệ tiêu hóa – Cân bằng vi khuẩn đường ruột.\n4. Bảo vệ môi trường – Không ô nhiễm nguồn nước.\n5. Hương vị đậm đà tự nhiên hơn.',
+        ...sampleArticleCopy['5-loi-ich-thuc-pham-huu-co'],
         status: 'PUBLISHED',
         publishedAt: new Date(Date.now() - 5 * 24 * 60 * 60 * 1000)
       },
@@ -368,9 +372,10 @@ async function seed() {
         slug: 'huong-dan-bao-quan-rau-cu-huu-co',
         expert: expert._id,
         category: 'BLOG',
+        linkedProducts: ['xa-lach-thuy-tinh-huu-co', 'ca-chua-bi-cherry-do', 'bo-sap-034-tay-nguyen']
+          .map(slug => productIdsBySlug.get(slug)),
         thumbnail: 'https://images.unsplash.com/photo-1556909114-f6e7ad7d3136?auto=format&fit=crop&w=600&q=80',
-        summary: 'Bảo quản đúng cách giúp rau củ hữu cơ giữ được độ tươi ngon và dưỡng chất trong 7-10 ngày mà không cần hóa chất.',
-        content: 'Rau củ hữu cơ không dùng chất bảo quản nên cần xử lý đúng cách:\n- Không rửa rau trước khi cất vào tủ lạnh.\n- Tách riêng rau lá, rau củ và trái cây.\n- Rau lá: Gói trong khăn giấy ẩm, cho vào túi zip.\n- Củ cà rốt, củ dền: Cắt bỏ lá, bọc kín, ngăn mát.\n- Cà chua, bơ: Để nhiệt độ phòng cho chín rồi mới vào tủ lạnh.\n- Rau thơm: Cắm gốc vào ly nước nhỏ, đặt trong tủ lạnh.',
+        ...sampleArticleCopy['huong-dan-bao-quan-rau-cu-huu-co'],
         status: 'PUBLISHED',
         publishedAt: new Date(Date.now() - 8 * 24 * 60 * 60 * 1000)
       }

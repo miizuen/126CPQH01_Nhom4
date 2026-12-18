@@ -12,10 +12,12 @@ const path = require('path');
 
 const app = express();
 
-// ─── Connect MongoDB ─────────────────────────────────────────────────────────
-mongoose.connect(process.env.MONGODB_URI)
-  .then(() => console.log('✅ MongoDB connected'))
-  .catch(err => console.error('❌ MongoDB error:', err));
+const requiredEnv = ['MONGODB_URI', 'SESSION_SECRET', 'JWT_SECRET'];
+const missingEnv = requiredEnv.filter(key => !process.env[key]?.trim());
+if (missingEnv.length) {
+  console.error(`Thiếu cấu hình ${missingEnv.join(', ')}. Hãy sao chép .env.example thành .env và cập nhật giá trị.`);
+  process.exit(1);
+}
 
 // ─── View Engine ─────────────────────────────────────────────────────────────
 app.set('view engine', 'ejs');
@@ -73,6 +75,7 @@ app.use((req, res) => {
 
 // ─── Error Handler ────────────────────────────────────────────────────────────
 app.use((err, req, res, next) => {
+  if (res.headersSent) return next(err);
   console.error(err.stack);
   res.status(500).render('pages/error/500', {
     layout: 'layouts/main',
@@ -83,8 +86,24 @@ app.use((err, req, res, next) => {
 
 // ─── Start Server ─────────────────────────────────────────────────────────────
 const PORT = process.env.PORT || 3000;
-app.listen(PORT, () => {
-  console.log(`🌿 ORGO Server running at http://localhost:${PORT}`);
-});
+mongoose.connect(process.env.MONGODB_URI, { serverSelectionTimeoutMS: 5000 })
+  .then(() => {
+    console.log('✅ MongoDB connected');
+    const server = app.listen(PORT, () => {
+      console.log(`🌿 ORGO Server running at http://localhost:${PORT}`);
+    });
+    server.once('error', err => {
+      if (err.code === 'EADDRINUSE') {
+        console.error(`Cổng ${PORT} đang được sử dụng. Hãy dừng phiên ORGO đang chạy hoặc đổi PORT và APP_URL trong .env.`);
+      } else {
+        console.error('Không khởi động được máy chủ:', err.message);
+      }
+      process.exit(1);
+    });
+  })
+  .catch(err => {
+    console.error('❌ Không kết nối được MongoDB:', err.message);
+    process.exit(1);
+  });
 
 module.exports = app;
