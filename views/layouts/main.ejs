@@ -157,6 +157,7 @@
   <script>
     // Hàm thêm sản phẩm vào giỏ hàng bằng AJAX (Web Động, không reload trang)
     async function quickAddToCart(productId, btnElement, productName) {
+      if (btnElement?.matches('.loading, .added')) return;
       const originalHtml = btnElement ? btnElement.innerHTML : '';
       const isCompact = btnElement && originalHtml.trim() === '+';
       if (btnElement) {
@@ -244,7 +245,8 @@
         pointer-events: auto;
       `;
       
-      toast.innerHTML = `<span>${type === 'success' ? '' : (type === 'warning' ? '' : '')}</span> <span>${message}</span>`;
+      toast.setAttribute('role', 'status');
+      toast.textContent = message;
       container.appendChild(toast);
       
       setTimeout(() => {

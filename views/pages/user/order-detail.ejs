@@ -32,7 +32,7 @@
 </div>
 
 <!-- Thông tin giao hàng & Thanh toán -->
-<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 18px; margin-bottom: 24px;">
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 18px; margin-bottom: 24px;">
   <div style="background: #faf9f5; border: 1px solid #eee8dd; border-radius: 16px; padding: 20px;">
     <div style="font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.8px; color: #256b40; margin-bottom: 10px;">
       Địa chỉ nhận hàng
@@ -46,6 +46,9 @@
     <div style="font-size: 13.5px; color: #475569; line-height: 1.5;">
       <%= order.shippingAddress ? order.shippingAddress.address : '' %>
     </div>
+    <% if (order.shippingAddress?.notes) { %>
+      <p>Ghi chú: <%= order.shippingAddress.notes %></p>
+    <% } %>
   </div>
 
   <div style="background: #faf9f5; border: 1px solid #eee8dd; border-radius: 16px; padding: 20px;">

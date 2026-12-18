@@ -2,9 +2,9 @@
   <h1 style="font-size: 28px; font-weight: 800; color: var(--dark); margin-bottom: 24px;">Giỏ Hàng Của Bạn</h1>
 
   <% if (typeof cart !== 'undefined' && cart.items && cart.items.length) { %>
-    <div style="display: grid; grid-template-columns: 1.8fr 1fr; gap: 30px; align-items: flex-start;">
+    <div class="stack-on-mobile" style="display: grid; grid-template-columns: 1.8fr 1fr; gap: 30px; align-items: flex-start;">
       <!-- Danh sách món hàng -->
-      <div style="background: var(--white); border-radius: var(--radius-md); border: 1px solid var(--gray-200); padding: 24px;">
+      <div class="cart-table" style="background: var(--white); border-radius: var(--radius-md); border: 1px solid var(--gray-200); padding: 24px;">
         <table style="width: 100%; border-collapse: collapse;">
           <thead>
             <tr style="border-bottom: 1.5px solid var(--gray-200); text-align: left; font-size: 13px; color: var(--gray-500);">

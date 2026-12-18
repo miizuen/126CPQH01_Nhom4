@@ -152,7 +152,7 @@
     </div>
 
     <% if (articles && articles.length > 0) { %>
-      <div style="display: grid; gap: 16px;">
+      <div style="display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px;">
         <% articles.forEach(a => { 
           const thumb = a.thumbnail || 'https://images.unsplash.com/photo-1540420773420-3366772f4999?auto=format&fit=crop&w=400&q=80';
         %>
@@ -161,7 +161,7 @@
               <img src="<%= thumb %>" alt="<%= a.title %>" class="article-thumb" onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1540420773420-3366772f4999?auto=format&fit=crop&w=400&q=80';">
               
               <div style="flex: 1; min-width: 0;">
-                <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 6px;">
+                <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 6px;">
                   <span class="category-pill" style="background: <%= a.category === 'RECIPE' ? '#fef3c7' : (a.category === 'FAQ' ? '#e0f2fe' : '#f0fdf4') %>; color: <%= a.category === 'RECIPE' ? '#92400e' : (a.category === 'FAQ' ? '#0369a1' : '#166534') %>;">
                     <%= a.category === 'RECIPE' ? 'Công thức' : (a.category === 'FAQ' ? 'Hỏi đáp' : 'Cẩm nang') %>
                   </span>
@@ -171,13 +171,13 @@
                   <span style="font-size: 12px; color: #94a3b8;">• <%= a.viewCount || 0 %> lượt xem</span>
                 </div>
                 
-                <h4 style="font-size: 17px; font-weight: 700; color: #1f2e24; margin: 0 0 6px 0; line-height: 1.35; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+                <h4 style="font-size: 17px; font-weight: 700; color: #1f2e24; margin: 0 0 6px 0; line-height: 1.35; overflow-wrap: anywhere;">
                   <a href="/blog/<%= a.slug %>" target="_blank" style="color: inherit; text-decoration: none;" onmouseover="this.style.color='#285430'" onmouseout="this.style.color='#1f2e24'">
                     <%= a.title %> ↗
                   </a>
                 </h4>
                 
-                <p style="font-size: 13.5px; color: #64748b; margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+                <p style="font-size: 13.5px; color: #64748b; margin: 0; overflow-wrap: anywhere;">
                   <%= a.summary || 'Chưa có tóm tắt...' %>
                 </p>
               </div>

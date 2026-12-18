@@ -7,6 +7,9 @@ const Cart = require('../models/Cart');
  * Nếu có token hợp lệ → gán req.user, res.locals.user
  */
 const authenticate = async (req, res, next) => {
+  if (req.authenticationChecked) return next();
+  req.authenticationChecked = true;
+  res.locals.user = null;
   try {
     let token = req.cookies?.token || req.session?.token;
 
@@ -20,9 +23,9 @@ const authenticate = async (req, res, next) => {
     }
 
     const decoded = jwt.verify(token, process.env.JWT_SECRET);
-    const user = await User.findById(decoded.id).select('-password');
+    const user = decoded.purpose ? null : await User.findById(decoded.id).select('-password');
 
-    if (!user || user.status === 'BANNED') {
+    if (!user || user.status !== 'ACTIVE') {
       req.user = null;
       res.clearCookie('token');
       return next();
@@ -39,6 +42,7 @@ const authenticate = async (req, res, next) => {
     next();
   } catch (err) {
     req.user = null;
+    res.locals.user = null;
     res.clearCookie('token');
     next();
   }
@@ -91,8 +95,8 @@ const apiAuth = async (req, res, next) => {
     if (!token) return res.status(401).json({ success: false, message: 'Chưa đăng nhập' });
 
     const decoded = jwt.verify(token, process.env.JWT_SECRET);
-    const user = await User.findById(decoded.id).select('-password');
-    if (!user || user.status === 'BANNED') {
+    const user = decoded.purpose ? null : await User.findById(decoded.id).select('-password');
+    if (!user || user.status !== 'ACTIVE') {
       return res.status(401).json({ success: false, message: 'Tài khoản không hợp lệ' });
     }
 

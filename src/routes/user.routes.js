@@ -125,14 +125,13 @@ router.get('/orders/:id', async (req, res) => {
 router.post('/orders/:id/cancel', async (req, res) => {
   try {
     const { reason } = req.body;
-    const order = await Order.findOne({ _id: req.params.id, user: req.user._id });
-    if (!order || order.status !== 'PENDING') {
+    const order = await Order.findOneAndUpdate(
+      { _id: req.params.id, user: req.user._id, status: 'PENDING' },
+      { status: 'CANCELLED', cancelReason: reason, cancelledAt: new Date() }
+    );
+    if (!order) {
       return res.json({ success: false, message: 'Không thể huỷ đơn hàng này' });
     }
-    order.status = 'CANCELLED';
-    order.cancelReason = reason;
-    order.cancelledAt = new Date();
-    await order.save();
     // Restore stock & coupon usage
     for (const item of order.items) {
       await require('../models/Product').findByIdAndUpdate(item.product, { $inc: { stock: item.quantity } });

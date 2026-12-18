@@ -8,6 +8,11 @@ const Seller = require('../models/Seller');
 
 router.use(authenticate);
 
+function pageNumber(value) {
+  const page = Number(value);
+  return Number.isSafeInteger(page) && page > 0 ? Math.min(page, 10000) : 1;
+}
+
 // ─── Trang chủ ───────────────────────────────────────────────────────────────
 router.get('/', async (req, res) => {
   try {
@@ -40,16 +45,18 @@ router.get('/', async (req, res) => {
     });
   } catch (err) {
     console.error(err);
-    res.render('pages/error/500', { layout: 'layouts/main', title: 'Lỗi' });
+    res.status(500).render('pages/error/500', { layout: 'layouts/main', title: 'Lỗi' });
   }
 });
 
 // ─── Shop / Danh sách sản phẩm ───────────────────────────────────────────────
 router.get('/shop', async (req, res) => {
   try {
-    const { q, category, minPrice, maxPrice, minRating, organic, sort, page = 1 } = req.query;
+    const filters = Object.fromEntries(Object.entries(req.query).filter(([, value]) => typeof value === 'string'));
+    const { q, category, minPrice, maxPrice, minRating, organic, sort } = filters;
+    const page = pageNumber(filters.page);
     const limit = 12;
-    const skip = (parseInt(page) - 1) * limit;
+    const skip = (page - 1) * limit;
 
     let query = { status: 'ACTIVE' };
 
@@ -67,14 +74,13 @@ router.get('/shop', async (req, res) => {
     }
 
     // Price filter
-    if (minPrice || maxPrice) {
-      query.price = {};
-      if (minPrice) query.price.$gte = parseInt(minPrice);
-      if (maxPrice) query.price.$lte = parseInt(maxPrice);
-    }
+    const prices = {};
+    if (minPrice && Number.isFinite(Number(minPrice))) prices.$gte = Number(minPrice);
+    if (maxPrice && Number.isFinite(Number(maxPrice))) prices.$lte = Number(maxPrice);
+    if (Object.keys(prices).length) query.price = prices;
 
     // Rating filter
-    if (minRating) query.averageRating = { $gte: parseFloat(minRating) };
+    if (minRating && Number.isFinite(Number(minRating))) query.averageRating = { $gte: Number(minRating) };
 
     // Organic / Certification filter
     if (organic === 'true') {
@@ -109,8 +115,8 @@ router.get('/shop', async (req, res) => {
       totalProducts: total,
       selectedCategory,
       totalPages: Math.ceil(total / limit),
-      currentPage: parseInt(page),
-      query: req.query
+      currentPage: page,
+      query: filters
     });
   } catch (err) {
     console.error(err);
@@ -163,9 +169,10 @@ router.get('/products/:slug', renderProductDetail);
 // ─── Blog / Bài viết ─────────────────────────────────────────────────────────
 router.get('/blog', async (req, res) => {
   try {
-    const { category, page = 1 } = req.query;
+    const { category } = req.query;
+    const page = pageNumber(req.query.page);
     const limit = 9;
-    const skip = (parseInt(page) - 1) * limit;
+    const skip = (page - 1) * limit;
 
     let query = { status: 'PUBLISHED' };
     if (category && ['BLOG', 'RECIPE', 'FAQ', 'NEWS'].includes(category)) {
@@ -184,7 +191,7 @@ router.get('/blog', async (req, res) => {
       title: 'Blog & Công thức – ORGO',
       articles, total,
       totalPages: Math.ceil(total / limit),
-      currentPage: parseInt(page),
+      currentPage: page,
       activeCategory: category || 'ALL'
     });
   } catch (err) {
@@ -196,9 +203,15 @@ router.get('/blog', async (req, res) => {
 // ─── Chi tiết bài viết ────────────────────────────────────────────────────────
 router.get('/blog/:slug', async (req, res) => {
   try {
+    const productFields = 'name slug thumbnail images price unit stock description';
+    const activeOrganicProducts = { status: 'ACTIVE', isOrganic: true };
     const article = await Article.findOne({ slug: req.params.slug, status: 'PUBLISHED' })
       .populate({ path: 'expert', populate: { path: 'user', select: 'fullName avatar' } })
-      .populate('linkedProducts');
+      .populate({
+        path: 'linkedProducts',
+        match: activeOrganicProducts,
+        select: productFields
+      });
 
     if (!article) {
       return res.status(404).render('pages/error/404', { layout: 'layouts/main', title: '404' });
@@ -206,6 +219,11 @@ router.get('/blog/:slug', async (req, res) => {
 
     // Increment view
     await Article.findByIdAndUpdate(article._id, { $inc: { viewCount: 1 } });
+
+    const articleProducts = article.linkedProducts.length ? article.linkedProducts : await Product.find({
+      ...activeOrganicProducts,
+      stock: { $gt: 0 }
+    }).select(productFields).sort({ isFeatured: -1, totalSold: -1, _id: 1 }).limit(3).lean();
 
     const related = await Article.find({
       status: 'PUBLISHED',
@@ -216,7 +234,7 @@ router.get('/blog/:slug', async (req, res) => {
     res.render('pages/public/article-detail', {
       layout: 'layouts/main',
       title: `${article.title} – ORGO`,
-      article, related
+      article, related, articleProducts
     });
   } catch (err) {
     console.error(err);

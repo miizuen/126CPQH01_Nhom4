@@ -61,7 +61,7 @@
 
   <!-- Nội dung bài viết -->
   <div
-    style="background: #FFFFFF; border-radius: 20px; border: 1px solid var(--lf-border); padding: 44px; box-shadow: 0 4px 16px rgba(22, 48, 31, 0.04);">
+    style="background: #FFFFFF; border-radius: 20px; border: 1px solid var(--lf-border); padding: clamp(18px, 5vw, 44px); box-shadow: 0 4px 16px rgba(22, 48, 31, 0.04);">
 
     <!-- Summary / Excerpt nổi bật -->
     <% if (article.excerpt || article.summary) { %>
@@ -75,11 +75,49 @@
       <% } %>
 
         <!-- Nội dung chính -->
-        <div style="font-size: 16.5px; line-height: 1.85; color: #334155; white-space: pre-line;">
+        <div class="article-content">
           <%- article.content %>
         </div>
 
   </div>
+
+  <% if (articleProducts.length) { %>
+    <section class="article-ingredients" aria-labelledby="article-ingredients-heading">
+      <h2 id="article-ingredients-heading"><%= article.linkedProducts.length
+        ? 'Nguyên liệu hữu cơ dùng trong bài viết'
+        : 'Gợi ý sản phẩm hữu cơ' %></h2>
+      <div class="product-grid">
+        <% articleProducts.forEach(product => { %>
+          <article class="product-card">
+            <a class="product-thumb" href="/products/<%= product.slug %>" aria-label="<%= product.name %>">
+              <img src="<%= product.thumbnail || product.images?.[0] || '/images/cai-kale.jpg' %>" alt="" loading="lazy">
+            </a>
+            <div class="product-body">
+              <h3><a class="product-title" href="/products/<%= product.slug %>"><%= product.name %></a></h3>
+              <% if (product.description?.trim()) { %>
+                <p class="article-product-description"><%= product.description %></p>
+              <% } %>
+              <p class="product-price">
+                <%= product.price.toLocaleString('vi-VN') %>đ
+                <% if (product.unit) { %><span class="product-unit">/ <%= product.unit %></span><% } %>
+              </p>
+              <% if (product.stock <= 0) { %>
+                <span class="article-ingredient-sold-out">Hết hàng</span>
+              <% } else if (!locals.user) { %>
+                <a class="btn btn-outline btn-sm" href="/auth/login">Đăng nhập để thêm vào giỏ</a>
+              <% } else if (user.role !== 'ADMIN') { %>
+                <button class="btn btn-primary btn-sm" type="button"
+                  data-product-id="<%= product._id %>" data-product-name="<%= product.name %>"
+                  onclick="quickAddToCart(this.dataset.productId, this, this.dataset.productName)">
+                  Thêm vào giỏ hàng
+                </button>
+              <% } %>
+            </div>
+          </article>
+        <% }); %>
+      </div>
+    </section>
+  <% } %>
 
   <!-- Phần điều hướng cuối bài -->
   <div

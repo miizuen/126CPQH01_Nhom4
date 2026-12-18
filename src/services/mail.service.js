@@ -1,21 +1,33 @@
 const nodemailer = require('nodemailer');
 
-const transporter = nodemailer.createTransport({
-  host: process.env.MAIL_HOST,
-  port: parseInt(process.env.MAIL_PORT),
-  secure: false,
-  auth: {
-    user: process.env.MAIL_USER,
-    pass: process.env.MAIL_PASS
-  }
-});
+const host = process.env.MAIL_HOST?.trim();
+const port = Number(process.env.MAIL_PORT?.trim() || 587);
+const user = process.env.MAIL_USER?.trim();
+const pass = process.env.MAIL_PASS;
+const from = process.env.MAIL_FROM?.trim() || user;
+const mailConfigured = Boolean(host && from) && Boolean(user) === Boolean(pass)
+  && Number.isInteger(port) && port > 0 && port <= 65535;
+
+const transporter = mailConfigured ? nodemailer.createTransport({
+  host,
+  port,
+  secure: port === 465,
+  auth: user ? { user, pass } : undefined,
+  connectionTimeout: 10000,
+  greetingTimeout: 10000,
+  socketTimeout: 30000
+}) : null;
+
+function sendMail(mailOptions) {
+  if (!transporter) throw new Error('Dịch vụ gửi email chưa được cấu hình');
+  return transporter.sendMail({ ...mailOptions, from });
+}
 
 /**
  * Gửi OTP xác thực đăng ký
  */
 const sendOTPEmail = async (email, otp, fullName) => {
   const mailOptions = {
-    from: process.env.MAIL_FROM,
     to: email,
     subject: 'ORGO – Xác thực tài khoản của bạn',
     html: `
@@ -49,7 +61,7 @@ const sendOTPEmail = async (email, otp, fullName) => {
       </html>
     `
   };
-  return transporter.sendMail(mailOptions);
+  return sendMail(mailOptions);
 };
 
 /**
@@ -57,7 +69,6 @@ const sendOTPEmail = async (email, otp, fullName) => {
  */
 const sendResetPasswordEmail = async (email, fullName, resetLink) => {
   const mailOptions = {
-    from: process.env.MAIL_FROM,
     to: email,
     subject: 'ORGO – Đặt lại mật khẩu',
     html: `
@@ -88,7 +99,7 @@ const sendResetPasswordEmail = async (email, fullName, resetLink) => {
       </html>
     `
   };
-  return transporter.sendMail(mailOptions);
+  return sendMail(mailOptions);
 };
 
 /**
@@ -96,7 +107,6 @@ const sendResetPasswordEmail = async (email, fullName, resetLink) => {
  */
 const sendOrderConfirmEmail = async (email, fullName, order) => {
   const mailOptions = {
-    from: process.env.MAIL_FROM,
     to: email,
     subject: `ORGO – Xác nhận đơn hàng #${order.orderCode}`,
     html: `
@@ -132,7 +142,7 @@ const sendOrderConfirmEmail = async (email, fullName, order) => {
       </html>
     `
   };
-  return transporter.sendMail(mailOptions);
+  return sendMail(mailOptions);
 };
 
-module.exports = { sendOTPEmail, sendResetPasswordEmail, sendOrderConfirmEmail };
+module.exports = { mailConfigured, sendOTPEmail, sendResetPasswordEmail, sendOrderConfirmEmail };

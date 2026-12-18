@@ -2,7 +2,7 @@
   <h1 style="font-size: 28px; font-weight: 800; color: var(--dark); margin-bottom: 24px;">Xác Nhận Đặt Hàng</h1>
 
   <form action="/checkout" method="POST">
-    <div style="display: grid; grid-template-columns: 1.6fr 1.2fr; gap: 30px; align-items: flex-start;">
+    <div class="stack-on-mobile" style="display: grid; grid-template-columns: 1.6fr 1.2fr; gap: 30px; align-items: flex-start;">
       
       <!-- Thông tin giao hàng & Thanh toán -->
       <div style="display: flex; flex-direction: column; gap: 24px;">
@@ -60,13 +60,15 @@
               </div>
             </label>
 
+            <% if (bankTransferEnabled) { %>
             <label style="display: flex; align-items: center; gap: 12px; padding: 14px; border: 1.5px solid var(--gray-200); border-radius: var(--radius-sm); cursor: pointer;">
               <input type="radio" name="paymentMethod" value="BANK_TRANSFER">
               <div>
-                <strong>Chuyển khoản ngân hàng (VietQR)</strong>
-                <div style="font-size: 12px; color: var(--gray-500);">Quét mã QR chuyển khoản nhanh qua ngân hàng</div>
+                <strong>Chuyển khoản ngân hàng</strong>
+                <div style="font-size: 12px; color: var(--gray-500);">Xem thông tin chuyển khoản sau khi đặt hàng</div>
               </div>
             </label>
+            <% } %>
           </div>
         </div>
 

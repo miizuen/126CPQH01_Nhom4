@@ -6,11 +6,20 @@ const Order = require('../models/Order');
 const ShippingAddress = require('../models/ShippingAddress');
 const DiscountCode = require('../models/DiscountCode');
 const Product = require('../models/Product');
-const Wallet = require('../models/Wallet');
-const TransactionLog = require('../models/TransactionLog');
-const { sendOrderConfirmEmail } = require('../services/mail.service');
+const Seller = require('../models/Seller');
+const { mailConfigured, sendOrderConfirmEmail } = require('../services/mail.service');
 
-router.use(authenticate, requireAuth);
+router.use(authenticate, requireAuth, (req, res, next) => {
+  if (req.user.role === 'ADMIN') return res.redirect('/admin');
+  next();
+});
+
+const bankTransfer = {
+  bankName: process.env.PAYMENT_BANK_NAME,
+  accountNumber: process.env.PAYMENT_BANK_ACCOUNT,
+  accountName: process.env.PAYMENT_BANK_HOLDER
+};
+const bankTransferEnabled = Object.values(bankTransfer).every(Boolean);
 
 function getComboTier(cart) {
   if (!cart || !cart.items || !cart.items.length) return null;
@@ -22,7 +31,8 @@ function getComboTier(cart) {
 }
 
 function calculateShippingFee(tier, km) {
-  const dist = Math.max(1, parseFloat(km) || 3);
+  const distance = Number(km);
+  const dist = Number.isFinite(distance) && distance > 0 ? distance : 3;
   if (tier === 'basic') return dist <= 3 ? 0 : Math.round((dist - 3) * 5000);
   if (tier === 'family') return dist <= 5 ? 0 : Math.round((dist - 5) * 5000);
   if (tier === 'premium') return dist <= 10 ? 0 : Math.round((dist - 10) * 5000);
@@ -49,7 +59,7 @@ router.get('/', async (req, res) => {
     res.render('pages/user/checkout', {
       layout: 'layouts/main',
       title: 'Đặt hàng – ORGO',
-      cart, addresses, subtotal, discount, shippingFee, total, comboTier, distanceKm
+      cart, addresses, subtotal, discount, shippingFee, total, comboTier, distanceKm, bankTransferEnabled
     });
   } catch (err) {
     console.error(err);
@@ -59,9 +69,18 @@ router.get('/', async (req, res) => {
 
 // ─── POST /checkout ───────────────────────────────────────────────────────────
 router.post('/', async (req, res) => {
+  const stockReserved = [];
+  let couponReserved;
+  let order;
+  let cart;
   try {
-    const { addressId, paymentMethod, newAddress, recipientName, phone, address, distanceKm } = req.body;
-    const cart = await Cart.findOne({ user: req.user._id }).populate('items.product');
+    await Order.init();
+    const { addressId, paymentMethod, newAddress, recipientName, phone, address, distanceKm, notes } = req.body;
+    if (paymentMethod && paymentMethod !== 'COD' && !(paymentMethod === 'BANK_TRANSFER' && bankTransferEnabled)) {
+      req.flash('error', 'Phương thức thanh toán không khả dụng');
+      return res.redirect('/checkout');
+    }
+    cart = await Cart.findOne({ user: req.user._id }).populate('items.product');
 
     if (!cart || cart.items.length === 0) {
       req.flash('error', 'Giỏ hàng trống');
@@ -70,6 +89,7 @@ router.post('/', async (req, res) => {
 
     // Determine shipping address
     let shippingAddr;
+    let shouldSaveAddress = false;
     if (addressId) {
       const addr = await ShippingAddress.findOne({ _id: addressId, user: req.user._id });
       if (!addr) { req.flash('error', 'Địa chỉ không hợp lệ'); return res.redirect('/checkout'); }
@@ -77,9 +97,7 @@ router.post('/', async (req, res) => {
     } else if (newAddress) {
       const { fullName, phone: p, province, district, ward, address: a, saveAddress } = JSON.parse(newAddress);
       shippingAddr = { fullName, phone: p, province, district, ward, address: a };
-      if (saveAddress) {
-        await ShippingAddress.create({ user: req.user._id, ...shippingAddr });
-      }
+      shouldSaveAddress = saveAddress === true;
     } else if (recipientName && phone && address) {
       shippingAddr = { fullName: recipientName, phone, province: '', district: '', ward: '', address };
     } else {
@@ -87,17 +105,26 @@ router.post('/', async (req, res) => {
       return res.redirect('/checkout');
     }
 
-    // Build order items & validate ALL stock before mutating DB
-    const Seller = require('../models/Seller');
+    if (![shippingAddr.fullName, shippingAddr.phone, shippingAddr.address].every(
+      value => typeof value === 'string' && value.trim()
+    )) {
+      req.flash('error', 'Vui lòng nhập đầy đủ thông tin giao hàng');
+      return res.redirect('/checkout');
+    }
+
+    const existingOrder = await Order.findOne({ checkoutCart: cart._id });
+    if (existingOrder) return res.redirect('/checkout/success?orderId=' + existingOrder._id);
+
     const orderItems = [];
-    const stockUpdates = [];
+    const stockUpdates = new Map();
     for (const item of cart.items) {
-      const product = await Product.findById(item.product?._id || item.product);
+      const product = item.product;
       if (!product || product.status !== 'ACTIVE') {
         req.flash('error', `Sản phẩm "${item.product?.name || 'này'}" không còn hoạt động`);
         return res.redirect('/cart');
       }
-      if (product.stock < item.quantity) {
+      const quantity = (stockUpdates.get(product._id.toString()) || 0) + item.quantity;
+      if (product.stock < quantity) {
         req.flash('error', `Sản phẩm "${product.name}" chỉ còn ${product.stock} ${product.unit || 'sản phẩm'}`);
         return res.redirect('/cart');
       }
@@ -112,49 +139,78 @@ router.post('/', async (req, res) => {
         seller: product.seller,
         sellerName: seller?.shopName || ''
       });
-      stockUpdates.push({ productId: product._id, quantity: item.quantity });
+      stockUpdates.set(product._id.toString(), quantity);
     }
 
-    for (const upd of stockUpdates) {
-      await Product.findByIdAndUpdate(upd.productId, { $inc: { stock: -upd.quantity } });
+    const subtotal = cart.totalAmount;
+    const couponCode = cart.appliedCoupon?.code;
+    let discount = 0;
+    if (couponCode) {
+      couponReserved = await DiscountCode.findOneAndUpdate({
+        code: couponCode,
+        isActive: true,
+        expiresAt: { $not: { $lte: new Date() } },
+        minOrderAmount: { $lte: subtotal },
+        $or: [{ usageLimit: null }, { usageLimit: 0 }, { $expr: { $lt: ['$usedCount', '$usageLimit'] } }]
+      }, { $inc: { usedCount: 1 } });
+      if (!couponReserved) {
+        cart.appliedCoupon = undefined;
+        await cart.save();
+        req.flash('error', 'Mã giảm giá đã hết hiệu lực. Vui lòng kiểm tra lại giỏ hàng.');
+        return res.redirect('/cart');
+      }
+      discount = Math.min(subtotal, cart.appliedCoupon.discount);
     }
 
-    const subtotal = cart.items.reduce((s, i) => s + i.price * i.quantity, 0);
-    const discount = cart.appliedCoupon?.discount || 0;
+    for (const [productId, quantity] of stockUpdates) {
+      const result = await Product.updateOne(
+        { _id: productId, status: 'ACTIVE', stock: { $gte: quantity } },
+        { $inc: { stock: -quantity } }
+      );
+      if (!result.modifiedCount) throw new Error('Tồn kho vừa thay đổi');
+      stockReserved.push([productId, quantity]);
+    }
+
     const comboTier = getComboTier(cart);
     const shippingFee = calculateShippingFee(comboTier, distanceKm);
     const total = Math.max(0, subtotal - discount) + shippingFee;
 
-    // Create order
-    const order = await Order.create({
+    order = await Order.create({
+      checkoutCart: cart._id,
       user: req.user._id,
       items: orderItems,
-      shippingAddress: shippingAddr,
+      shippingAddress: { ...shippingAddr, notes },
       subtotal, shippingFee, discount, total,
       paymentMethod: paymentMethod || 'COD',
-      paymentStatus: paymentMethod === 'COD' ? 'UNPAID' : 'UNPAID',
-      couponCode: cart.appliedCoupon?.code
+      couponCode
     });
 
-    // Update coupon usage
-    if (cart.appliedCoupon?.code) {
-      await DiscountCode.findOneAndUpdate(
-        { code: cart.appliedCoupon.code },
-        { $inc: { usedCount: 1 } }
-      );
+    await Cart.deleteOne({ _id: cart._id }).catch(console.error);
+    if (shouldSaveAddress) {
+      await ShippingAddress.create({ user: req.user._id, ...shippingAddr }).catch(console.error);
     }
-
-    // Clear cart
-    await Cart.findByIdAndDelete(cart._id);
-
-    // Send confirmation email
-    const User = require('../models/User');
-    const user = await User.findById(req.user._id);
-    await sendOrderConfirmEmail(user.email, user.fullName, order).catch(console.error);
-    res.redirect(`/checkout/success?orderId=${order._id}`);
+    if (mailConfigured) {
+      sendOrderConfirmEmail(req.user.email, req.user.fullName, order).catch(console.error);
+    }
+    res.redirect('/checkout/success?orderId=' + order._id);
   } catch (err) {
     console.error(err);
-    req.flash('error', 'Đặt hàng thất bại, vui lòng thử lại');
+    if (!order) {
+      const undo = stockReserved.map(([productId, quantity]) =>
+        Product.updateOne({ _id: productId }, { $inc: { stock: quantity } })
+      );
+      if (couponReserved) {
+        undo.push(DiscountCode.updateOne({ _id: couponReserved._id }, { $inc: { usedCount: -1 } }));
+      }
+      for (const result of await Promise.allSettled(undo)) {
+        if (result.status === 'rejected') console.error(result.reason);
+      }
+    }
+    if (cart && err.code === 11000 && err.keyPattern?.checkoutCart) {
+      const existingOrder = await Order.findOne({ checkoutCart: cart._id }).catch(console.error);
+      if (existingOrder) return res.redirect('/checkout/success?orderId=' + existingOrder._id);
+    }
+    req.flash('error', 'Đặt hàng thất bại. Vui lòng kiểm tra số lượng và thử lại.');
     res.redirect('/checkout');
   }
 });
@@ -169,7 +225,7 @@ router.get('/success', async (req, res) => {
     res.render('pages/user/order-success', {
       layout: 'layouts/main',
       title: 'Đặt hàng thành công – ORGO',
-      order
+      order, bankTransfer: bankTransferEnabled ? bankTransfer : null
     });
   } catch (err) {
     res.redirect('/');
